@@ -10,9 +10,11 @@ import {
   MapPin, 
   Calendar, 
   Tag, 
-  Sparkles 
+  Sparkles,
+  Database
 } from 'lucide-react';
 import { GalleryItem } from '../../types';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 interface AdminGalleryTabProps {
   galleryItems: GalleryItem[];
@@ -23,6 +25,7 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -34,7 +37,7 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
   const [formDescription, setFormDescription] = useState('');
   const [formTags, setFormTags] = useState('Solar Dome, Higienis, Ekspor');
 
-  const handleImageFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -43,12 +46,51 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Ukuran file maksimal 5 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      setErrorMsg('Ukuran file maksimal 10 MB.');
       return;
     }
 
+    setSelectedFile(file);
     setUploadingImage(true);
+    setErrorMsg(null);
+
+    // Option A: If Supabase Storage is configured, upload directly to Supabase Bucket 'gallery'
+    if (isSupabaseConfigured) {
+      try {
+        const fileExt = file.name.split('.').pop() || 'jpg';
+        const cleanName = file.name.replace(/[^a-zA-Z0-9]/g, '-').slice(0, 30);
+        const fileName = `${Date.now()}-${cleanName}.${fileExt}`;
+        const filePath = `uploads/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('gallery')
+          .upload(filePath, file, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from('gallery')
+          .getPublicUrl(filePath);
+
+        if (publicUrlData?.publicUrl) {
+          setFormImageUrl(publicUrlData.publicUrl);
+          setSuccessMsg('Foto berhasil diunggah ke Supabase Storage!');
+          setTimeout(() => setSuccessMsg(null), 3000);
+          setUploadingImage(false);
+          return;
+        }
+      } catch (err: any) {
+        console.warn('Supabase storage upload failed, falling back to local server upload:', err);
+      }
+    }
+
+    // Option B: Server fallback upload (base64 /api/admin/upload)
     const reader = new FileReader();
     reader.onload = async (event) => {
       const dataUrl = event.target?.result as string;
@@ -88,6 +130,33 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
     setSaving(true);
 
     try {
+      const tagsArray = formTags.split(',').map(s => s.trim()).filter(Boolean);
+
+      // 1. If Supabase is configured, save row into public.gallery
+      if (isSupabaseConfigured) {
+        try {
+          const { error: sbError } = await supabase
+            .from('gallery')
+            .insert([
+              {
+                title: formTitle.trim(),
+                category: formCategory,
+                image_url: formImageUrl.trim(),
+                location: formLocation.trim(),
+                description: formDescription.trim(),
+                tags: tagsArray
+              }
+            ]);
+
+          if (sbError) {
+            console.warn('Supabase DB insert notice:', sbError.message);
+          }
+        } catch (sbInsertErr) {
+          console.warn('Supabase DB error:', sbInsertErr);
+        }
+      }
+
+      // 2. Also sync to internal application server state
       const response = await fetch('/api/admin/gallery', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,7 +167,7 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
           imageUrl: formImageUrl.trim(),
           location: formLocation.trim(),
           description: formDescription.trim(),
-          tags: formTags.split(',').map(s => s.trim()).filter(Boolean)
+          tags: tagsArray
         })
       });
 
@@ -109,8 +178,9 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
         return;
       }
 
-      setSuccessMsg('Foto dokumentasi berhasil ditambahkan ke galeri publik!');
+      setSuccessMsg('Foto dokumentasi berhasil ditambahkan ke galeri!');
       setIsModalOpen(false);
+      setSelectedFile(null);
       onRefresh();
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err) {
@@ -123,6 +193,15 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus foto ini dari galeri publik?')) return;
     try {
+      // Delete from Supabase if configured
+      if (isSupabaseConfigured) {
+        try {
+          await supabase.from('gallery').delete().eq('id', id);
+        } catch (err) {
+          console.warn('Supabase row delete error:', err);
+        }
+      }
+
       const response = await fetch(`/api/admin/gallery/${id}`, {
         method: 'DELETE',
         credentials: 'include'
@@ -148,9 +227,22 @@ export default function AdminGalleryTab({ galleryItems, onRefresh }: AdminGaller
             <ImageIcon className="w-5 h-5 text-purple-400" />
             <span>Dokumentasi Galeri Fasilitas & Pengiriman</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Dokumentasi autentik fasilitas Solar Dome Dryer, gudang kelembaban rendah, serta pemuatan kontainer ekspor.
-          </p>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-xs text-slate-400">
+              Dokumentasi autentik fasilitas Solar Dome Dryer, gudang kelembaban rendah, serta pemuatan kontainer ekspor.
+            </p>
+            {isSupabaseConfigured ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+                <Database className="w-3 h-3 text-emerald-400" />
+                <span>Supabase Connected</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-medium" title="Tambahkan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di environment untuk aktivasi Supabase Storage">
+                <Database className="w-3 h-3 text-amber-400" />
+                <span>Local Server Storage (Supabase Ready)</span>
+              </span>
+            )}
+          </div>
         </div>
 
         <button

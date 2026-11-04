@@ -1244,7 +1244,7 @@ app.delete('/api/admin/inquiries/:id', requireAdminAuth, (req: Request, res: Res
 // 2.6 PROTECTED GALLERY MANAGEMENT APIS
 // ----------------------------------------------------
 app.get('/api/admin/gallery', requireAdminAuth, (req: Request, res: Response) => {
-  return res.json({ success: true, items: galleryItems });
+  return res.json({ success: true, items: galleryItems, gallery: galleryItems });
 });
 
 app.post('/api/admin/gallery', requireAdminAuth, (req: Request, res: Response) => {

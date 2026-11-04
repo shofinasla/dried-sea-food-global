@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Image as ImageIcon, 
   MapPin, 
@@ -14,6 +14,7 @@ import {
 import { GalleryItem } from '../types';
 import { useTranslation } from '../i18n/LanguageContext';
 import { getAllCategoryLabel, getCategoryLabel } from '../i18n/categoryLabels';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface PhotoGalleryProps {
   items: GalleryItem[];
@@ -23,9 +24,60 @@ interface PhotoGalleryProps {
 
 export default function PhotoGallery({ items, onNavigateFacility }: PhotoGalleryProps) {
   const { currentLang } = useTranslation();
+  const [galleryList, setGalleryList] = useState<GalleryItem[]>(items);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeItem, setActiveItem] = useState<GalleryItem | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // Sync with props whenever items change
+  useEffect(() => {
+    if (items && items.length > 0) {
+      setGalleryList(items);
+    }
+  }, [items]);
+
+  // Load live data from Supabase if configured
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    let isMounted = true;
+    async function loadFromSupabase() {
+      try {
+        const { data, error } = await supabase
+          .from('gallery')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!error && data && data.length > 0 && isMounted) {
+          // Map snake_case database columns to frontend camelCase GalleryItem
+          const mappedItems: GalleryItem[] = data.map((row: any) => ({
+            id: row.id,
+            title: row.title,
+            titleEn: row.title_en,
+            titleAr: row.title_ar,
+            category: row.category || 'facilities',
+            imageUrl: row.image_url,
+            location: row.location || 'Indonesia',
+            locationEn: row.location_en,
+            locationAr: row.location_ar,
+            date: row.date || (row.created_at ? new Date(row.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : ''),
+            description: row.description || '',
+            descriptionEn: row.description_en,
+            descriptionAr: row.description_ar,
+            tags: Array.isArray(row.tags) ? row.tags : [],
+            dimensions: row.dimensions
+          }));
+          setGalleryList(mappedItems);
+        }
+      } catch (err) {
+        // Fallback remains the existing initial items
+        console.warn('Supabase gallery fetch fallback to local data:', err);
+      }
+    }
+
+    loadFromSupabase();
+    return () => { isMounted = false; };
+  }, []);
 
   const isIndonesian = currentLang === 'id';
   const isArabic = currentLang === 'ar';
@@ -40,8 +92,8 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
   ];
 
   const filteredItems = selectedCategory === 'all'
-    ? items
-    : items.filter(item => item.category === selectedCategory);
+    ? galleryList
+    : galleryList.filter(item => item.category === selectedCategory);
 
   // Display only 4 photos on the homepage
   const displayedItems = filteredItems.slice(0, 4);
@@ -59,6 +111,7 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
       window.location.href = '/facility';
     }
   };
+  
 
   return (
     <section id="galeri" className="py-8 sm:py-12 bg-slate-50 text-slate-800 border-b border-slate-200 overflow-hidden">
