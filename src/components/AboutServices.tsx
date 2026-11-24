@@ -89,6 +89,14 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
       logoUrl: '/images/logos/inaexport.png'
     },
     {
+      id: 'eu-compliance',
+      name: 'European Union (EU) Standard',
+      label: 'Kepatuhan Keamanan Pangan & Ekspor Pasar Uni Eropa',
+      icon: Globe2,
+      color: 'text-blue-700 bg-blue-50 border-blue-200',
+      logoUrl: '/images/logos/european-logo.png'
+    },
+    {
       id: 'haccp',
       name: 'HACCP Grade A Standard',
       label: 'Hazard Analysis & Critical Control Point',
@@ -123,6 +131,14 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
       icon: Award,
       color: 'text-amber-600 bg-amber-50 border-amber-200',
       logoUrl: '/images/logos/halal.svg'
+    },
+    {
+      id: 'eu-market',
+      name: 'EU Export Compliance',
+      label: 'European Union Sanitary & Traceability Ready',
+      icon: Globe2,
+      color: 'text-blue-700 bg-blue-50 border-blue-200',
+      logoUrl: '/images/logos/european-logo.png'
     },
     {
       id: 'priok',
