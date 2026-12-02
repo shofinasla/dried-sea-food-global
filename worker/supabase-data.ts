@@ -916,8 +916,10 @@ export async function addArticleComment(
     id: comment.id,
     article_id: articleId,
     name: comment.author,
+    author: comment.author,
     email: comment.email || null,
     comment: comment.content,
+    content: comment.content,
     status: 'approved',
     created_label: comment.createdAt || formatIndonesianDate(now),
     created_at: now

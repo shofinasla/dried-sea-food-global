@@ -2,82 +2,612 @@
 -- Dried Seafood Global
 -- Supabase-Only Consolidation, Normalized CMS Tables,
 -- RBAC Admin Profiles, Storage Bucket, RLS & Initial Seeds
--- Safe & Idempotent Additive Migration
+-- Safe, Defensive & Idempotent Migration (All Prior Schemas)
 -- ============================================================
 
+create extension if not exists pgcrypto;
+
+-- Ensure updated_at trigger helper always exists first
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- Temporary safe cast helpers (session-scoped only, never pollute public schema)
+create or replace function pg_temp.safe_timestamptz(val text, fallback timestamptz default now())
+returns timestamptz
+language plpgsql
+as $$
+begin
+  if val is null or trim(val) = '' then
+    return fallback;
+  end if;
+  return val::timestamptz;
+exception when others then
+  return fallback;
+end;
+$$;
+
+create or replace function pg_temp.safe_jsonb(val text, fallback jsonb default '[]'::jsonb)
+returns jsonb
+language plpgsql
+as $$
+begin
+  if val is null or trim(val) = '' then
+    return fallback;
+  end if;
+  return val::jsonb;
+exception when others then
+  return fallback;
+end;
+$$;
+
 -- ============================================================
--- 1. EXTEND EXISTING TABLES SAFELY (NO BREAKING CHANGES)
+-- 1. GUARANTEE CORE TABLES EXIST & NORMALIZE ALL COLUMNS
+--    Compatible with fresh DB, 20260920 schema, & legacy 0001 schema
 -- ============================================================
 
--- PRODUCTS
+create table if not exists public.products (
+  id text primary key,
+  name text not null,
+  name_ar text,
+  name_zh text,
+  latin_name text,
+  indonesian_name text,
+  slug text not null unique,
+  sku text,
+  category text,
+  category_id text,
+  hs_code text,
+  origin text,
+  origin_en text,
+  origin_ar text,
+  specification text,
+  specifications jsonb default '{}'::jsonb,
+  packaging text,
+  supply_capacity text,
+  supply_capacity_en text,
+  supply_capacity_ar text,
+  certifications text,
+  key_markets text,
+  image_url text,
+  storage_path text,
+  gallery_images text,
+  description text,
+  description_en text,
+  description_ar text,
+  short_description text,
+  price_usd_per_kg numeric,
+  price_idr_per_kg numeric,
+  moq_kg numeric,
+  status text default 'published',
+  is_published boolean not null default true,
+  featured boolean not null default false,
+  meta_title text,
+  meta_description text,
+  canonical_url text,
+  og_image_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.articles (
+  id text primary key,
+  title text not null,
+  title_en text,
+  title_ar text,
+  slug text not null unique,
+  excerpt text,
+  excerpt_en text,
+  excerpt_ar text,
+  content text,
+  content_en text,
+  content_ar text,
+  category text,
+  author text,
+  author_name text,
+  author_role text,
+  author_avatar text,
+  image_url text,
+  cover_image text,
+  storage_path text,
+  tags text,
+  read_time text,
+  published_at timestamptz,
+  published_at_label text,
+  status text default 'published',
+  featured boolean not null default false,
+  seo_keywords text,
+  meta_title text,
+  meta_description text,
+  canonical_url text,
+  og_image_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.article_comments (
+  id text primary key,
+  article_id text not null references public.articles(id) on delete cascade,
+  name text,
+  author text,
+  email text,
+  comment text,
+  content text,
+  status text default 'approved',
+  created_label text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.inquiries (
+  id text primary key,
+  name text,
+  contact_person text,
+  email text,
+  phone text,
+  whatsapp text,
+  company text,
+  company_name text,
+  inquiry_type text,
+  product text,
+  commodity text,
+  country text,
+  destination_country text,
+  origin_country text,
+  destination_port text,
+  packaging text,
+  delivery_date text,
+  quantity text,
+  source text,
+  estimated_weight numeric,
+  volume_tons numeric,
+  shipping_terms text,
+  notes text,
+  reply_notes text,
+  message text,
+  ip_location text,
+  ssl_encrypted boolean not null default true,
+  status text default 'new',
+  submitted_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.gallery (
+  id text primary key,
+  title text,
+  title_en text,
+  title_ar text,
+  category text,
+  image_url text,
+  storage_path text,
+  location text,
+  location_en text,
+  location_ar text,
+  date text,
+  description text,
+  description_en text,
+  description_ar text,
+  tags jsonb not null default '[]'::jsonb,
+  dimensions text,
+  sort_order integer not null default 0,
+  is_published boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.seo_settings (
+  id text primary key,
+  site_name text,
+  site_url text,
+  site_title text,
+  meta_title text,
+  meta_description text,
+  keywords text,
+  focus_keywords text,
+  canonical_url text,
+  og_image_url text,
+  author text,
+  structured_data_type text not null default 'Corporation',
+  robots_index boolean not null default true,
+  robots_follow boolean not null default true,
+  sitemap_count integer not null default 24,
+  ssl_grade text not null default 'A+',
+  twitter_card text,
+  robots_txt text,
+  google_verification text,
+  bing_verification text,
+  default_locale text,
+  supported_locales text,
+  google_search_console_key text,
+  google_analytics_id text,
+  google_tag_manager_id text,
+  google_merchant_center_id text,
+  google_business_profile_url text,
+  updated_at timestamptz not null default now()
+);
+
+-- Drop any existing RLS policies on the 6 core tables before type/column normalization
+-- (Canonical RLS policies are immediately recreated in Section 4)
+do $$
+declare
+  r record;
+begin
+  for r in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('products', 'articles', 'article_comments', 'inquiries', 'gallery', 'seo_settings')
+  loop
+    execute format('drop policy if exists %I on %I.%I', r.policyname, r.schemaname, r.tablename);
+  end loop;
+end $$;
+
+-- Add ALL potentially missing columns BEFORE any UPDATE / INDEX / INSERT
 alter table public.products
-  add column if not exists packaging text,
-  add column if not exists storage_path text,
+  add column if not exists name_ar text,
+  add column if not exists name_zh text,
+  add column if not exists latin_name text,
+  add column if not exists indonesian_name text,
+  add column if not exists sku text,
+  add column if not exists category text,
   add column if not exists category_id text,
-  add column if not exists specifications jsonb default '{}'::jsonb;
+  add column if not exists hs_code text,
+  add column if not exists origin text,
+  add column if not exists origin_en text,
+  add column if not exists origin_ar text,
+  add column if not exists specification text,
+  add column if not exists specifications jsonb default '{}'::jsonb,
+  add column if not exists packaging text,
+  add column if not exists supply_capacity text,
+  add column if not exists supply_capacity_en text,
+  add column if not exists supply_capacity_ar text,
+  add column if not exists certifications text,
+  add column if not exists key_markets text,
+  add column if not exists image_url text,
+  add column if not exists storage_path text,
+  add column if not exists gallery_images text,
+  add column if not exists description text,
+  add column if not exists description_en text,
+  add column if not exists description_ar text,
+  add column if not exists short_description text,
+  add column if not exists price_usd_per_kg numeric,
+  add column if not exists price_idr_per_kg numeric,
+  add column if not exists moq_kg numeric,
+  add column if not exists status text default 'published',
+  add column if not exists is_published boolean not null default true,
+  add column if not exists featured boolean not null default false,
+  add column if not exists meta_title text,
+  add column if not exists meta_description text,
+  add column if not exists canonical_url text,
+  add column if not exists og_image_url text,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
 
-create index if not exists idx_products_published
-  on public.products(is_published, featured, created_at desc);
-
--- ARTICLES
 alter table public.articles
   add column if not exists title_en text,
   add column if not exists title_ar text,
+  add column if not exists excerpt text,
   add column if not exists excerpt_en text,
   add column if not exists excerpt_ar text,
+  add column if not exists content text,
   add column if not exists content_en text,
   add column if not exists content_ar text,
-  add column if not exists cover_image text,
+  add column if not exists category text,
+  add column if not exists author text,
   add column if not exists author_name text,
   add column if not exists author_role text,
   add column if not exists author_avatar text,
+  add column if not exists image_url text,
+  add column if not exists cover_image text,
+  add column if not exists storage_path text,
   add column if not exists tags text,
   add column if not exists read_time text,
+  add column if not exists published_at timestamptz,
   add column if not exists published_at_label text,
+  add column if not exists status text default 'published',
   add column if not exists featured boolean not null default false,
   add column if not exists seo_keywords text,
-  add column if not exists storage_path text;
+  add column if not exists meta_title text,
+  add column if not exists meta_description text,
+  add column if not exists canonical_url text,
+  add column if not exists og_image_url text,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
 
-update public.articles
-set
-  cover_image = coalesce(cover_image, image_url),
-  author_name = coalesce(author_name, author)
-where cover_image is null or author_name is null;
-
--- ARTICLE COMMENTS
 alter table public.article_comments
-  add column if not exists created_label text;
+  add column if not exists name text,
+  add column if not exists author text,
+  add column if not exists email text,
+  add column if not exists comment text,
+  add column if not exists content text,
+  add column if not exists status text default 'approved',
+  add column if not exists created_label text,
+  add column if not exists created_at timestamptz not null default now();
 
-update public.article_comments
-set status = coalesce(nullif(trim(status), ''), 'approved')
-where status is null or trim(status) = '';
-
--- INQUIRIES
 alter table public.inquiries
+  add column if not exists name text,
   add column if not exists contact_person text,
+  add column if not exists email text,
+  add column if not exists phone text,
+  add column if not exists whatsapp text,
+  add column if not exists company text,
   add column if not exists company_name text,
   add column if not exists inquiry_type text,
+  add column if not exists product text,
   add column if not exists commodity text,
+  add column if not exists country text,
   add column if not exists destination_country text,
   add column if not exists origin_country text,
   add column if not exists destination_port text,
   add column if not exists packaging text,
   add column if not exists delivery_date text,
+  add column if not exists quantity text,
+  add column if not exists source text,
   add column if not exists estimated_weight numeric,
   add column if not exists volume_tons numeric,
   add column if not exists shipping_terms text,
   add column if not exists notes text,
   add column if not exists reply_notes text,
+  add column if not exists message text,
   add column if not exists ip_location text,
   add column if not exists ssl_encrypted boolean not null default true,
-  add column if not exists submitted_at timestamptz;
+  add column if not exists status text default 'new',
+  add column if not exists submitted_at timestamptz,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.gallery
+  add column if not exists title text,
+  add column if not exists title_en text,
+  add column if not exists title_ar text,
+  add column if not exists category text,
+  add column if not exists image_url text,
+  add column if not exists storage_path text,
+  add column if not exists location text,
+  add column if not exists location_en text,
+  add column if not exists location_ar text,
+  add column if not exists date text,
+  add column if not exists description text,
+  add column if not exists description_en text,
+  add column if not exists description_ar text,
+  add column if not exists tags jsonb not null default '[]'::jsonb,
+  add column if not exists dimensions text,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists is_published boolean not null default true,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.seo_settings
+  add column if not exists site_name text,
+  add column if not exists site_url text,
+  add column if not exists site_title text,
+  add column if not exists meta_title text,
+  add column if not exists meta_description text,
+  add column if not exists keywords text,
+  add column if not exists focus_keywords text,
+  add column if not exists canonical_url text,
+  add column if not exists og_image_url text,
+  add column if not exists author text,
+  add column if not exists structured_data_type text not null default 'Corporation',
+  add column if not exists robots_index boolean not null default true,
+  add column if not exists robots_follow boolean not null default true,
+  add column if not exists sitemap_count integer not null default 24,
+  add column if not exists ssl_grade text not null default 'A+',
+  add column if not exists twitter_card text,
+  add column if not exists robots_txt text,
+  add column if not exists google_verification text,
+  add column if not exists bing_verification text,
+  add column if not exists default_locale text,
+  add column if not exists supported_locales text,
+  add column if not exists google_search_console_key text,
+  add column if not exists google_analytics_id text,
+  add column if not exists google_tag_manager_id text,
+  add column if not exists google_merchant_center_id text,
+  add column if not exists google_business_profile_url text,
+  add column if not exists updated_at timestamptz not null default now();
+
+-- Normalize legacy column types (integer->boolean, text->timestamptz, text->jsonb)
+-- and drop overly-strict legacy NOT NULL constraints on synonym columns
+do $$
+declare
+  col_type text;
+  item record;
+begin
+  -- 1) Convert integer/smallint/bigint boolean-flags to boolean
+  for item in
+    select * from (values
+      ('products', 'is_published', 'true'),
+      ('products', 'featured', 'false'),
+      ('articles', 'featured', 'false'),
+      ('inquiries', 'ssl_encrypted', 'true'),
+      ('gallery', 'is_published', 'true'),
+      ('seo_settings', 'robots_index', 'true'),
+      ('seo_settings', 'robots_follow', 'true')
+    ) as t(tbl, col, def_val)
+  loop
+    select c.data_type into col_type
+    from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.table_name = item.tbl
+      and c.column_name = item.col;
+
+    if col_type in ('integer', 'smallint', 'bigint') then
+      execute format('alter table public.%I alter column %I drop default', item.tbl, item.col);
+      execute format(
+        'alter table public.%I alter column %I type boolean using (coalesce(%I, 0) <> 0)',
+        item.tbl, item.col, item.col
+      );
+      execute format(
+        'alter table public.%I alter column %I set default %s',
+        item.tbl, item.col, item.def_val
+      );
+    end if;
+  end loop;
+
+  -- 2) Convert text timestamp columns to timestamptz safely
+  for item in
+    select * from (values
+      ('products', 'created_at', 'now()'),
+      ('products', 'updated_at', 'now()'),
+      ('articles', 'published_at', 'null'),
+      ('articles', 'created_at', 'now()'),
+      ('articles', 'updated_at', 'now()'),
+      ('article_comments', 'created_at', 'now()'),
+      ('inquiries', 'submitted_at', 'null'),
+      ('inquiries', 'created_at', 'now()'),
+      ('inquiries', 'updated_at', 'now()'),
+      ('gallery', 'created_at', 'now()'),
+      ('gallery', 'updated_at', 'now()'),
+      ('seo_settings', 'updated_at', 'now()')
+    ) as t(tbl, col, def_val)
+  loop
+    select c.data_type into col_type
+    from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.table_name = item.tbl
+      and c.column_name = item.col;
+
+    if col_type in ('text', 'character varying') then
+      execute format('alter table public.%I alter column %I drop default', item.tbl, item.col);
+      execute format(
+        'alter table public.%I alter column %I type timestamptz using pg_temp.safe_timestamptz(%I::text, %s::timestamptz)',
+        item.tbl, item.col, item.col,
+        case when item.def_val = 'null' then 'null' else 'now()' end
+      );
+      if item.def_val <> 'null' then
+        execute format(
+          'alter table public.%I alter column %I set default %s',
+          item.tbl, item.col, item.def_val
+        );
+      end if;
+    end if;
+  end loop;
+
+  -- 3) Convert text/array jsonb columns to jsonb safely
+  select c.data_type into col_type
+  from information_schema.columns c
+  where c.table_schema = 'public' and c.table_name = 'gallery' and c.column_name = 'tags';
+  if col_type in ('text', 'character varying') then
+    alter table public.gallery alter column tags drop default;
+    alter table public.gallery alter column tags type jsonb using pg_temp.safe_jsonb(tags::text, '[]'::jsonb);
+    update public.gallery set tags = '[]'::jsonb where tags is null;
+    alter table public.gallery alter column tags set default '[]'::jsonb;
+    alter table public.gallery alter column tags set not null;
+  elsif col_type = 'ARRAY' then
+    alter table public.gallery alter column tags drop default;
+    alter table public.gallery alter column tags type jsonb using coalesce(to_jsonb(tags), '[]'::jsonb);
+    update public.gallery set tags = '[]'::jsonb where tags is null;
+    alter table public.gallery alter column tags set default '[]'::jsonb;
+    alter table public.gallery alter column tags set not null;
+  end if;
+
+  select c.data_type into col_type
+  from information_schema.columns c
+  where c.table_schema = 'public' and c.table_name = 'products' and c.column_name = 'specifications';
+  if col_type in ('text', 'character varying') then
+    alter table public.products alter column specifications drop default;
+    alter table public.products alter column specifications type jsonb using pg_temp.safe_jsonb(specifications::text, '{}'::jsonb);
+    alter table public.products alter column specifications set default '{}'::jsonb;
+  end if;
+
+  -- 4) Drop legacy strict NOT NULL constraints on synonym / optional columns
+  for item in
+    select * from (values
+      ('products', 'indonesian_name'),
+      ('products', 'category'),
+      ('articles', 'content'),
+      ('articles', 'author'),
+      ('articles', 'author_name'),
+      ('articles', 'author_role'),
+      ('articles', 'category'),
+      ('article_comments', 'author'),
+      ('article_comments', 'content'),
+      ('article_comments', 'name'),
+      ('article_comments', 'comment'),
+      ('article_comments', 'email'),
+      ('inquiries', 'name'),
+      ('inquiries', 'email'),
+      ('inquiries', 'message'),
+      ('inquiries', 'company'),
+      ('inquiries', 'country'),
+      ('inquiries', 'product'),
+      ('gallery', 'title'),
+      ('gallery', 'category'),
+      ('gallery', 'image_url'),
+      ('seo_settings', 'meta_title'),
+      ('seo_settings', 'meta_description'),
+      ('seo_settings', 'canonical_url')
+    ) as t(tbl, col)
+  loop
+    if exists (
+      select 1
+      from information_schema.columns c
+      where c.table_schema = 'public'
+        and c.table_name = item.tbl
+        and c.column_name = item.col
+        and c.is_nullable = 'NO'
+    ) then
+      execute format('alter table public.%I alter column %I drop not null', item.tbl, item.col);
+    end if;
+  end loop;
+end $$;
+
+-- Safe bidirectional backfills across legacy and consolidated columns
+update public.products
+set
+  indonesian_name = coalesce(indonesian_name, name),
+  status = coalesce(nullif(trim(status), ''), case when coalesce(is_published, true) then 'published' else 'draft' end),
+  is_published = coalesce(is_published, coalesce(status, 'published') = 'published')
+where indonesian_name is null
+   or status is null
+   or trim(status) = '';
+
+update public.articles
+set
+  cover_image = coalesce(cover_image, image_url),
+  image_url = coalesce(image_url, cover_image),
+  author_name = coalesce(author_name, author),
+  author = coalesce(author, author_name),
+  status = coalesce(nullif(trim(status), ''), 'published')
+where cover_image is null
+   or image_url is null
+   or author_name is null
+   or author is null
+   or status is null
+   or trim(status) = '';
+
+update public.article_comments
+set
+  name = coalesce(name, author),
+  author = coalesce(author, name),
+  comment = coalesce(comment, content),
+  content = coalesce(content, comment),
+  status = coalesce(nullif(trim(status), ''), 'approved')
+where name is null
+   or author is null
+   or comment is null
+   or content is null
+   or status is null
+   or trim(status) = '';
 
 update public.inquiries
 set
   contact_person = coalesce(contact_person, name),
+  name = coalesce(name, contact_person),
   company_name = coalesce(company_name, company),
+  company = coalesce(company, company_name),
   destination_country = coalesce(destination_country, country),
+  country = coalesce(country, destination_country),
   commodity = coalesce(commodity, product),
+  product = coalesce(product, commodity),
+  phone = coalesce(phone, whatsapp),
+  whatsapp = coalesce(whatsapp, phone),
   submitted_at = coalesce(submitted_at, created_at),
   status = case
     when status = 'reviewed' then 'in_review'
@@ -86,39 +616,36 @@ set
     else status
   end;
 
--- GALLERY
-alter table public.gallery
-  add column if not exists title_en text,
-  add column if not exists title_ar text,
-  add column if not exists location text,
-  add column if not exists location_en text,
-  add column if not exists location_ar text,
-  add column if not exists date text,
-  add column if not exists description_en text,
-  add column if not exists description_ar text,
-  add column if not exists tags jsonb not null default '[]'::jsonb,
-  add column if not exists dimensions text,
-  add column if not exists storage_path text;
+update public.seo_settings
+set
+  site_title = coalesce(site_title, site_name),
+  site_name = coalesce(site_name, site_title),
+  canonical_url = coalesce(canonical_url, site_url),
+  site_url = coalesce(site_url, canonical_url),
+  focus_keywords = coalesce(focus_keywords, keywords),
+  keywords = coalesce(keywords, focus_keywords),
+  google_search_console_key = coalesce(google_search_console_key, google_verification),
+  google_verification = coalesce(google_verification, google_search_console_key);
 
+-- Core indexes
+create index if not exists idx_products_category on public.products(category);
+create index if not exists idx_products_status on public.products(status);
+create index if not exists idx_products_slug on public.products(slug);
+create index if not exists idx_products_published
+  on public.products(is_published, featured, created_at desc);
+
+create index if not exists idx_articles_category on public.articles(category);
+create index if not exists idx_articles_status on public.articles(status);
+create index if not exists idx_articles_slug on public.articles(slug);
+
+create index if not exists idx_article_comments_article_id on public.article_comments(article_id);
+
+create index if not exists idx_inquiries_status on public.inquiries(status);
+create index if not exists idx_inquiries_created_at on public.inquiries(created_at desc);
+
+create index if not exists idx_gallery_category on public.gallery(category);
 create index if not exists idx_gallery_published_order
   on public.gallery(is_published, sort_order asc, created_at desc);
-
--- SEO SETTINGS
-alter table public.seo_settings
-  add column if not exists site_title text,
-  add column if not exists focus_keywords text,
-  add column if not exists canonical_url text,
-  add column if not exists author text,
-  add column if not exists structured_data_type text not null default 'Corporation',
-  add column if not exists robots_index boolean not null default true,
-  add column if not exists robots_follow boolean not null default true,
-  add column if not exists sitemap_count integer not null default 24,
-  add column if not exists ssl_grade text not null default 'A+',
-  add column if not exists google_search_console_key text,
-  add column if not exists google_analytics_id text,
-  add column if not exists google_tag_manager_id text,
-  add column if not exists google_merchant_center_id text,
-  add column if not exists google_business_profile_url text;
 
 -- ============================================================
 -- 2. NORMALIZED CMS & RBAC TABLES
@@ -263,8 +790,33 @@ create table if not exists public.analytics_settings (
 );
 
 -- ============================================================
--- 3. UPDATED_AT TRIGGERS FOR NEW TABLES
+-- 3. UPDATED_AT TRIGGERS FOR ALL TABLES
 -- ============================================================
+
+drop trigger if exists products_set_updated_at on public.products;
+create trigger products_set_updated_at
+before update on public.products
+for each row execute function public.set_updated_at();
+
+drop trigger if exists articles_set_updated_at on public.articles;
+create trigger articles_set_updated_at
+before update on public.articles
+for each row execute function public.set_updated_at();
+
+drop trigger if exists inquiries_set_updated_at on public.inquiries;
+create trigger inquiries_set_updated_at
+before update on public.inquiries
+for each row execute function public.set_updated_at();
+
+drop trigger if exists gallery_set_updated_at on public.gallery;
+create trigger gallery_set_updated_at
+before update on public.gallery
+for each row execute function public.set_updated_at();
+
+drop trigger if exists seo_settings_set_updated_at on public.seo_settings;
+create trigger seo_settings_set_updated_at
+before update on public.seo_settings
+for each row execute function public.set_updated_at();
 
 drop trigger if exists product_categories_set_updated_at on public.product_categories;
 create trigger product_categories_set_updated_at
@@ -312,7 +864,7 @@ before update on public.analytics_settings
 for each row execute function public.set_updated_at();
 
 -- ============================================================
--- 4. RBAC HELPER & ROW LEVEL SECURITY (RLS)
+-- 4. RBAC HELPER FUNCTIONS & ROW LEVEL SECURITY (RLS)
 -- ============================================================
 
 create or replace function public.is_admin()
@@ -328,6 +880,22 @@ as $$
     where auth_user_id = auth.uid()
       and is_active = true
       and role in ('super_admin', 'admin', 'editor')
+  );
+$$;
+
+create or replace function public.is_super_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.admin_profiles
+    where auth_user_id = auth.uid()
+      and is_active = true
+      and role = 'super_admin'
   );
 $$;
 
@@ -394,8 +962,10 @@ create policy "Public insert comments"
   on public.article_comments for insert
   with check (
     article_id is not null
-    and comment is not null
-    and length(trim(comment)) > 0
+    and (
+      (comment is not null and length(trim(comment)) > 0)
+      or (content is not null and length(trim(content)) > 0)
+    )
   );
 
 drop policy if exists "Admin manage comments" on public.article_comments;
@@ -409,7 +979,7 @@ drop policy if exists "Public submit inquiries" on public.inquiries;
 create policy "Public submit inquiries"
   on public.inquiries for insert
   with check (
-    name is not null and length(trim(name)) > 0
+    coalesce(name, contact_person) is not null and length(trim(coalesce(name, contact_person))) > 0
     and email is not null and length(trim(email)) > 3
     and message is not null and length(trim(message)) > 0
   );
@@ -487,7 +1057,7 @@ create policy "Public read analytics settings" on public.analytics_settings for 
 drop policy if exists "Admin manage analytics settings" on public.analytics_settings;
 create policy "Admin manage analytics settings" on public.analytics_settings for all using (public.is_admin()) with check (public.is_admin());
 
--- ADMIN PROFILES POLICIES
+-- ADMIN PROFILES POLICIES (non-recursive via SECURITY DEFINER helpers)
 drop policy if exists "Admin read own or all admin profiles" on public.admin_profiles;
 create policy "Admin read own or all admin profiles"
   on public.admin_profiles for select
@@ -496,18 +1066,8 @@ create policy "Admin read own or all admin profiles"
 drop policy if exists "Super admin manage admin profiles" on public.admin_profiles;
 create policy "Super admin manage admin profiles"
   on public.admin_profiles for all
-  using (
-    exists (
-      select 1 from public.admin_profiles
-      where auth_user_id = auth.uid() and is_active = true and role = 'super_admin'
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.admin_profiles
-      where auth_user_id = auth.uid() and is_active = true and role = 'super_admin'
-    )
-  );
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- ============================================================
 -- 5. SUPABASE STORAGE BUCKET ('gallery') & STORAGE POLICIES
@@ -607,7 +1167,7 @@ insert into public.analytics_settings (
 ) on conflict (id) do nothing;
 
 insert into public.products (
-  id, name, indonesian_name, slug, sku, category, hs_code, origin,
+  id, name, indonesian_name, slug, sku, category, category_id, hs_code, origin,
   specification, supply_capacity, certifications, key_markets,
   image_url, gallery_images, description, price_usd_per_kg, price_idr_per_kg,
   moq_kg, status, is_published, featured, meta_title, meta_description
@@ -619,6 +1179,7 @@ insert into public.products (
     'dried-anchovy',
     'DSG-TERI-NASI',
     'Ikan Teri & Bilis Kering',
+    'cat-teri',
     '0305.59.90',
     'Belawan (Sumatera Utara), Tuban & Pasuruan (Jawa Timur)',
     '{"grade":"Super AAA Grade (Ukuran 1.5 - 2.5 cm, Utuh & Putih Bersih)","moisture":"10% - 12% Max (Kadar Garam 2% - 4% Low Salt)","packaging":"100g/250g/500g Vacuum Pouch / 10 Kg Master Carton Box","moq":"500 Kg (LCL) / 1 x 20ft FCL (12 Metric Tons)","shelfLife":"12 Bulan dalam suhu ruang kering / 24 Bulan chiller","colorTexture":"Putih Gading Alami, Renyah, Non-Formalin, Bebas Pemutih"}',
@@ -639,6 +1200,7 @@ insert into public.products (
     'dried-fish',
     'DSG-JAMBAL-ROTI',
     'Ikan Asin Olahan Tradisional',
+    'cat-ikan-asin',
     '0305.59.20',
     'Pangandaran (Jawa Barat), Cilacap (Jawa Tengah), & Muara Angke (Jakarta)',
     '{"grade":"Super Roti Premium (Daging Tebal Merekah / Empuk Seperti Roti)","moisture":"18% - 22% (Semi-Dry Cured Fillet)","packaging":"Vacuum Sealed Individually (500g - 1kg) + 20 Kg Master Box","moq":"1 x 20ft FCL (14 Metric Tons) / 1.000 Kg LCL","shelfLife":"8 Bulan dalam suhu ruang / 18 Bulan suhu sejuk","colorTexture":"Daging Cokelat Keemasan, Tekstur Lembut, Bebas Formalin"}',
@@ -659,6 +1221,7 @@ insert into public.products (
     'dried-squid',
     'DSG-CUMI-SERO',
     'Cumi & Sotong Kering',
+    'cat-cumi',
     '0307.49.20',
     'Bangka Belitung, Tegal (Jawa Tengah), & Laut Jawa',
     '{"grade":"Premium Grade A (Ukuran 4-6 cm Baby Cumi & 12-18 cm Cumi Sero)","moisture":"14% - 16% Max","packaging":"Vacuum Pack 500g / 1 Kg + Master Carton 15 Kg","moq":"500 Kg via Air Cargo / 10 Metric Tons via Sea FCL","shelfLife":"12 Bulan dalam penyimpanan dehumidified","colorTexture":"Cokelat Kemerahan Alami, Daging Kenyal, Aroma Harum Gurih"}',
@@ -679,6 +1242,7 @@ insert into public.products (
     'fish-maw',
     'DSG-FISH-MAW',
     'Gelembung Ikan / Fish Maw',
+    'cat-fish-maw',
     '0305.72.00',
     'Merauke (Papua), Bagan Siapi-api (Riau), & Pontianak (Kalimantan Barat)',
     '{"grade":"Imperial First Grade (Thick Wall, Clean Amber Hue, Deep Collagen)","moisture":"Max 8.0%","packaging":"Gift Box Luxury Wood Case (1 Kg) / Air Cargo Carton (10 Kg)","moq":"25 Kg via Priority Air Freight / 100 Kg Konsolidasi","shelfLife":"5 Tahun (semakin lama semakin tinggi nilai gastronominya)","colorTexture":"Kuning Keemasan Jernih, Bebas Noda Darah, Sangat Tebal"}',
@@ -699,6 +1263,7 @@ insert into public.products (
     'sea-cucumber',
     'DSG-TERIPANG',
     'Teripang & Hasil Laut Eksklusif',
+    'cat-teripang',
     '0308.19.20',
     'Kepulauan Aru (Maluku), Kupang (NTT), & Kepulauan Selayar',
     '{"grade":"Super Grade 1 (20-30 pcs/kg & 40-50 pcs/kg)","moisture":"Max 7.0% (Fully Sun-Dried & Smoked Cured)","packaging":"Vacuum Sealed Pack 1 Kg + Master Carton 20 Kg","moq":"50 Kg (Via Air Cargo Express) / 500 Kg Sea Cargo","shelfLife":"36 Bulan dalam wadah tertutup kering","colorTexture":"Hitam Keabuan Bersih, Bentuk Simetris, Tidak Retak"}',
@@ -719,6 +1284,7 @@ insert into public.products (
     'dried-shrimp',
     'DSG-UDANG-EBI',
     'Hasil Laut & Pangan',
+    'cat-olahan',
     '0306.95.20',
     'Bagan Siapi-api (Riau), Juwana (Jawa Tengah), & Tarakan (Kalimantan Utara)',
     '{"grade":"Super Grade A (Warna Jingga Kemerahan Alami, Kulit Terkelupas Bersih)","moisture":"10% - 13% Max","packaging":"Food-Grade Polythene Bag (5 Kg) + 20 Kg Master Box","moq":"1.000 Kg (LCL) / 1 x 20ft FCL (15 Metric Tons)","shelfLife":"12 Bulan dalam suhu ruang kering sejuk","colorTexture":"Oranye Kemerahan, Aroma Harum Sedap, Bebas Zat Pewarna Buatan"}',
@@ -739,6 +1305,7 @@ insert into public.products (
     'dried-spanish-mackerel',
     'DSG-TENGGIRI',
     'Ikan Asin Olahan Tradisional',
+    'cat-ikan-asin',
     '0305.59.30',
     'Laut Jawa, Lampung, & Selat Sunda',
     '{"grade":"Grade A Thick Cut Fillet (Bersih Tanpa Sisik, Bebas Tulang Utama)","moisture":"16% - 18% (Firm Dry Cured)","packaging":"Individual Shrink Wrap + 10 Kg Master Carton","moq":"1.000 Kg / 1 x 20ft Container (14 Metric Tons)","shelfLife":"10 Bulan dalam suhu kering terkontrol","colorTexture":"Daging Putih Mengkilap, Padat Gurih, Non-Formalin"}',
@@ -759,6 +1326,7 @@ insert into public.products (
     'dried-snakehead-fish',
     'DSG-GABUS',
     'Ikan Asin Olahan Tradisional',
+    'cat-ikan-asin',
     '0305.59.40',
     'Palembang (Sumatera Selatan), Banjarmasin (Kalimantan Selatan), & Danau Toba',
     '{"grade":"Grade A Butterfly Cut (Fillet Belah Kupu-Kupu Tanpa Kepala)","moisture":"12% - 14% Max (Kering Garing)","packaging":"Vacuum Bag 250g/500g + Master Box 15 Kg","moq":"500 Kg LCL / 10 Metric Tons FCL","shelfLife":"12 Bulan dalam penyimpanan sejuk","colorTexture":"Cokelat Terang Alami, Kering Renyah, Kaya Albumin"}',
@@ -864,12 +1432,15 @@ insert into public.articles (
   )
 on conflict (id) do nothing;
 
-insert into public.article_comments (id, article_id, name, email, comment, status, created_at, created_label)
-values (
+insert into public.article_comments (
+  id, article_id, name, author, email, comment, content, status, created_at, created_label
+) values (
   'c-1',
   'blog-1',
   'Lawrence Wong (Procurement Manager - Sing Lun Seafood)',
+  'Lawrence Wong (Procurement Manager - Sing Lun Seafood)',
   'wong@singlunmarine.com',
+  'Kualitas teri nasi dari Dried Seafood Global sangat luar biasa. Putih bersih, renyah saat digoreng, dan packaging vakumnya sangat rapi untuk etalase supermarket kami di Jurong.',
   'Kualitas teri nasi dari Dried Seafood Global sangat luar biasa. Putih bersih, renyah saat digoreng, dan packaging vakumnya sangat rapi untuk etalase supermarket kami di Jurong.',
   'approved',
   '2026-03-01T08:00:00Z',
