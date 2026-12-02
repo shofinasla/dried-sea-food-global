@@ -43,10 +43,17 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
   const isIndonesian = currentLang === 'id';
   const isArabic = currentLang === 'ar';
 
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+
   // Top featured article
   const latestPost = posts[0] || null;
   // Next 4 articles for the horizontal slidebar
   const otherPosts = posts.slice(1, 5).length > 0 ? posts.slice(1, 5) : posts.slice(0, 4);
+
+  const activeModalPost = selectedPost
+    ? posts.find((p) => p.id === selectedPost.id) || selectedPost
+    : null;
 
   const scrollSlider = (direction: 'left' | 'right') => {
     if (!sliderRef.current) return;
@@ -58,21 +65,28 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
     }
   };
 
-  const handleCommentSubmit = (e: FormEvent) => {
+  const handleCommentSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedPost || !commentText.trim() || !commentName.trim()) return;
+    if (!activeModalPost || !commentText.trim() || !commentName.trim()) return;
 
-    onAddComment(selectedPost.id, {
-      author: commentName,
-      email: commentEmail,
-      content: commentText
-    });
-
-    setCommentSubmitted(true);
-    setCommentText('');
-    setCommentName('');
-    setCommentEmail('');
-    setTimeout(() => setCommentSubmitted(false), 4000);
+    setCommentSubmitting(true);
+    setCommentError(null);
+    try {
+      await onAddComment(activeModalPost.id, {
+        author: commentName.trim(),
+        email: commentEmail.trim(),
+        content: commentText.trim()
+      });
+      setCommentSubmitted(true);
+      setCommentText('');
+      setCommentName('');
+      setCommentEmail('');
+      setTimeout(() => setCommentSubmitted(false), 4000);
+    } catch (err: any) {
+      setCommentError(err?.message || 'Gagal menyimpan komentar.');
+    } finally {
+      setCommentSubmitting(false);
+    }
   };
 
   const handleShareArticle = () => {
@@ -302,7 +316,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
         </div>
 
         {/* FULL ARTICLE READER MODAL */}
-        {selectedPost && (
+        {activeModalPost && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn">
             <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-7 relative">
               <button
@@ -315,46 +329,48 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
               {/* Cover Image */}
               <div className="rounded-2xl overflow-hidden h-56 mb-5 border border-slate-200 relative bg-slate-100">
                 <img 
-                  src={selectedPost.coverImage} 
-                  alt={selectedPost.title}
+                  src={activeModalPost.coverImage} 
+                  alt={activeModalPost.title}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/20 to-transparent" />
                 <span className="absolute bottom-3 left-3 bg-gradient-to-r from-[#009bb3] to-[#519992] text-white font-bold text-xs px-3 py-0.5 rounded-full shadow-xs">
-                  {getCategoryLabel('blog', selectedPost.category, currentLang)}
+                  {getCategoryLabel('blog', activeModalPost.category, currentLang)}
                 </span>
               </div>
 
               {/* Title & Metadata */}
               <div className="space-y-3 pb-4 border-b border-slate-100">
                 <h2 className="text-xl sm:text-2xl font-black text-slate-950 leading-tight">
-                  {selectedPost.title}
+                  {activeModalPost.title}
                 </h2>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2.5">
-                    <img 
-                      src={selectedPost.author.avatar} 
-                      alt={selectedPost.author.name}
-                      referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-full object-cover border border-teal-300"
-                    />
+                    {activeModalPost.author?.avatar && (
+                      <img 
+                        src={activeModalPost.author.avatar} 
+                        alt={activeModalPost.author?.name || 'Author'}
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-full object-cover border border-teal-300"
+                      />
+                    )}
                     <div>
-                      <span className="font-bold text-slate-900 block">{selectedPost.author.name}</span>
-                      <span className="text-[11px] text-slate-500">{selectedPost.author.role}</span>
+                      <span className="font-bold text-slate-900 block">{activeModalPost.author?.name || 'Tim Redaksi DSG'}</span>
+                      <span className="text-[11px] text-slate-500">{activeModalPost.author?.role || 'Trade Intelligence'}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 text-slate-500 text-[11px]">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-[#009bb3]" />
-                      {selectedPost.publishedAt}
+                      {activeModalPost.publishedAt}
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3 text-[#009bb3]" />
-                      {selectedPost.readTime}
+                      {activeModalPost.readTime}
                     </span>
                   </div>
                 </div>
@@ -362,14 +378,14 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
 
               {/* Article Content */}
               <div className="py-4 space-y-3 text-slate-700 text-xs sm:text-sm leading-relaxed whitespace-pre-line">
-                {selectedPost.content}
+                {activeModalPost.content}
               </div>
 
               {/* Tags & Share */}
               <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-b border-slate-100">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Tag className="w-3.5 h-3.5 text-slate-400" />
-                  {selectedPost.tags.map((tag, idx) => (
+                  {(activeModalPost.tags || []).map((tag, idx) => (
                     <span key={idx} className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium border border-slate-200">
                       #{tag}
                     </span>
@@ -390,14 +406,14 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-[#009bb3]" />
                   <h3 className="text-base font-bold text-slate-900">
-                    Diskusi &amp; Tanggapan Pembeli ({selectedPost.comments?.length || 0})
+                    Diskusi &amp; Tanggapan Pembeli ({activeModalPost.comments?.length || 0})
                   </h3>
                 </div>
 
                 {/* Existing Comments */}
                 <div className="space-y-2.5">
-                  {selectedPost.comments && selectedPost.comments.length > 0 ? (
-                    selectedPost.comments.map((c) => (
+                  {activeModalPost.comments && activeModalPost.comments.length > 0 ? (
+                    activeModalPost.comments.map((c) => (
                       <div key={c.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-900">{c.author}</span>
@@ -414,6 +430,9 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                 {/* Add Comment Form */}
                 <form onSubmit={handleCommentSubmit} className="space-y-2.5 pt-3 border-t border-slate-100">
                   <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Tulis Tanggapan:</h4>
+                  {commentError && (
+                    <div className="text-xs text-rose-600 font-medium">{commentError}</div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
@@ -443,14 +462,15 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                   <div className="flex items-center justify-between">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-xs font-bold hover:opacity-95 transition-opacity shadow-2xs cursor-pointer"
+                      disabled={commentSubmitting}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-xs font-bold hover:opacity-95 transition-opacity shadow-2xs cursor-pointer disabled:opacity-50"
                     >
                       <Send className="w-3 h-3" />
-                      <span>Kirim</span>
+                      <span>{commentSubmitting ? 'Mengirim...' : 'Kirim'}</span>
                     </button>
                     {commentSubmitted && (
                       <span className="text-xs text-emerald-600 font-bold animate-fadeIn">
-                        ✓ Komentar berhasil ditambahkan!
+                        ✓ Komentar berhasil tersimpan!
                       </span>
                     )}
                   </div>

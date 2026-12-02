@@ -15,6 +15,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { ExportInquiry } from '../../types';
+import { adminFetch } from '../../utils/adminAuth';
 
 interface AdminInquiriesTabProps {
   inquiries: ExportInquiry[];
@@ -25,6 +26,9 @@ export default function AdminInquiriesTab({ inquiries, onRefresh }: AdminInquiri
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedInquiry, setSelectedInquiry] = useState<ExportInquiry | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [replyNotes, setReplyNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -39,16 +43,20 @@ export default function AdminInquiriesTab({ inquiries, onRefresh }: AdminInquiri
     return matchesStatus && matchesSearch;
   });
 
+  const openInquiryDetail = (inq: ExportInquiry) => {
+    setSelectedInquiry(inq);
+    setReplyNotes(inq.replyNotes || '');
+  };
+
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     try {
-      const response = await fetch(`/api/admin/inquiries/${id}/status`, {
+      const response = await adminFetch(`/api/admin/inquiries/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ status: newStatus })
       });
-      const data = await response.json();
-      if (data.success) {
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
         setSuccessMsg(`Status inquiry diperbarui ke '${newStatus}'.`);
         if (selectedInquiry && selectedInquiry.id === id) {
           setSelectedInquiry({ ...selectedInquiry, status: newStatus as any });
@@ -58,28 +66,58 @@ export default function AdminInquiriesTab({ inquiries, onRefresh }: AdminInquiri
       } else {
         setErrorMsg(data.error || 'Gagal memperbarui status inquiry.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Gagal memperbarui status inquiry.');
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Hapus inquiry ini dari arsip?')) return;
+  const handleSaveReplyNotes = async () => {
+    if (!selectedInquiry) return;
+    setSavingNotes(true);
+    setErrorMsg(null);
     try {
-      const response = await fetch(`/api/admin/inquiries/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+      const response = await adminFetch(`/api/admin/inquiries/${selectedInquiry.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: selectedInquiry.status || 'in_review',
+          replyNotes: replyNotes.trim()
+        })
       });
-      const data = await response.json();
-      if (data.success) {
-        setSuccessMsg('Inquiry berhasil dihapus.');
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSelectedInquiry({ ...selectedInquiry, replyNotes: replyNotes.trim() });
+        setSuccessMsg('Catatan tindak lanjut RFQ berhasil disimpan ke Supabase.');
+        onRefresh();
+        setTimeout(() => setSuccessMsg(null), 3000);
+      } else {
+        setErrorMsg(data.error || 'Gagal menyimpan catatan inquiry.');
+      }
+    } catch {
+      setErrorMsg('Gagal menghubungi server.');
+    } finally {
+      setSavingNotes(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      const response = await adminFetch(`/api/admin/inquiries/${id}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSuccessMsg('Inquiry berhasil dihapus dari Supabase.');
+        setDeleteConfirmId(null);
         if (selectedInquiry && selectedInquiry.id === id) {
           setSelectedInquiry(null);
         }
         onRefresh();
         setTimeout(() => setSuccessMsg(null), 3000);
+      } else {
+        setErrorMsg(data.error || 'Gagal menghapus inquiry.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Gagal menghapus inquiry.');
     }
   };
@@ -239,14 +277,14 @@ export default function AdminInquiriesTab({ inquiries, onRefresh }: AdminInquiri
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => setSelectedInquiry(inq)}
+                          onClick={() => openInquiryDetail(inq)}
                           className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 hover:text-white transition-colors cursor-pointer"
                           title="Lihat Detail RFQ"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(inq.id)}
+                          onClick={() => setDeleteConfirmId(inq.id)}
                           className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-rose-400 hover:text-rose-200 transition-colors cursor-pointer"
                           title="Hapus Inquiry"
                         >
@@ -313,17 +351,41 @@ export default function AdminInquiriesTab({ inquiries, onRefresh }: AdminInquiri
                 <span className="text-slate-400">Incoterms:</span>
                 <span className="font-bold text-slate-300">{selectedInquiry.shippingTerms}</span>
               </div>
-              {selectedInquiry.notes && (
+              {(selectedInquiry.message || selectedInquiry.notes) && (
                 <div className="pt-2 border-t border-slate-800">
-                  <span className="text-slate-400 block mb-1">Catatan Tambahan Pembeli:</span>
-                  <p className="text-slate-200 text-xs bg-slate-900 p-2.5 rounded-xl border border-slate-800 leading-relaxed">
-                    {selectedInquiry.notes}
+                  <span className="text-slate-400 block mb-1">Pesan / Kebutuhan Pembeli:</span>
+                  <p className="text-slate-200 text-xs bg-slate-900 p-2.5 rounded-xl border border-slate-800 leading-relaxed whitespace-pre-wrap">
+                    {selectedInquiry.message || selectedInquiry.notes}
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="mt-6 flex items-center justify-between">
+            {/* Internal Reply / Follow-up Notes */}
+            <div className="mt-4 space-y-2">
+              <label className="block text-xs font-semibold text-slate-300">
+                Catatan Tindak Lanjut Tim Ekspor
+              </label>
+              <textarea
+                rows={2}
+                value={replyNotes}
+                onChange={(e) => setReplyNotes(e.target.value)}
+                placeholder="Catat penawaran harga FOB/CIF, progress sampel, atau nomor proforma invoice..."
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveReplyNotes}
+                  disabled={savingNotes}
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingNotes ? 'Menyimpan...' : 'Simpan Catatan'}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between">
               <a
                 href={`mailto:${selectedInquiry.email}?subject=Official%20Export%20Quotation%20-%20Dried%20Seafood%20Global`}
                 className="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
@@ -333,9 +395,38 @@ export default function AdminInquiriesTab({ inquiries, onRefresh }: AdminInquiri
               </a>
               <button
                 onClick={() => setSelectedInquiry(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer"
               >
                 Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {deleteConfirmId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-white mb-2">Hapus Data RFQ / Inquiry?</h3>
+            <p className="text-xs text-slate-400 mb-6 leading-relaxed">
+              Tindakan ini akan menghapus arsip inquiry ini secara permanen dari Supabase.
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={() => setDeleteConfirmId(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                onClick={() => handleDelete(deleteConfirmId)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Ya, Hapus Permanen
               </button>
             </div>
           </div>

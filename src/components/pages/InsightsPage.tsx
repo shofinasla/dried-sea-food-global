@@ -32,9 +32,9 @@ export default function InsightsPage({
     const matchesCategory = selectedCategory === 'all' || art.category === selectedCategory;
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch = !q ||
-      art.title.toLowerCase().includes(q) ||
-      art.excerpt.toLowerCase().includes(q) ||
-      (art.tags && art.tags.some(t => t.toLowerCase().includes(q)));
+      (art.title && art.title.toLowerCase().includes(q)) ||
+      (art.excerpt && art.excerpt.toLowerCase().includes(q)) ||
+      (Array.isArray(art.tags) && art.tags.some(t => t && t.toLowerCase().includes(q)));
     return matchesCategory && matchesSearch;
   });
 
@@ -147,7 +147,7 @@ export default function InsightsPage({
                 </div>
 
                 <div className="p-6 pt-0 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">{art.author.name}</span>
+                  <span className="font-semibold text-slate-700">{art.author?.name || 'Dried Seafood Global'}</span>
                   <span className="font-bold text-[#009bb3] flex items-center gap-1">
                     Read Article <ArrowRight className="w-3 h-3" />
                   </span>

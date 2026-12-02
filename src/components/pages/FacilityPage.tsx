@@ -1,62 +1,24 @@
-import React from 'react';
-import { 
-  Building2, 
-  Warehouse, 
-  Sun, 
-  ShieldCheck, 
-  Truck, 
-  Award, 
-  MapPin, 
-  Package, 
-  ArrowRight,
-  CheckCircle2
-} from 'lucide-react';
+import { Building2, MapPin, CheckCircle2, Image as ImageIcon } from 'lucide-react';
+import { GalleryItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { getLocalizedGalleryItem } from '../../utils/localizedData';
+import { getCategoryLabel } from '../../i18n/categoryLabels';
 
 interface FacilityPageProps {
+  items?: GalleryItem[];
+  loading?: boolean;
   onRequestQuote: () => void;
   onNavigateHome: () => void;
 }
 
-export default function FacilityPage({ onRequestQuote, onNavigateHome }: FacilityPageProps) {
-  const facilities = [
-    {
-      title: 'Solar Dome Drying Center',
-      location: 'Kawasan Pesisir Muara Baru, Jakarta Utara',
-      image: '/images/gallery/solar-dome-drying.png',
-      desc: 'Enclosed UV-stabilized polycarbonate solar domes operating at 40°C - 55°C internal temperature with automated exhaust ventilation. Ensures rapid, uniform moisture extraction while fully protecting seafood from airborne particulate and pests.'
-    },
-    {
-      title: 'Manual Optical Sorting & Grading Room',
-      location: 'Muara Baru Processing Hub',
-      image: '/images/gallery/surtir-teri-nasi-super.png',
-      desc: 'Temperature-controlled grading hall equipped with stainless steel tables, LED inspection lighting, and trained sorters who calibrate catch by millimeter size, color purity, and structural integrity.'
-    },
-    {
-      title: 'Hygienic Vacuum Sealing & Packaging Line',
-      location: 'Muara Baru Processing Plant',
-      image: '/images/gallery/pengemasan-kedap-udara.png',
-      desc: 'Industrial chamber vacuum packaging machines capable of processing 100g retail consumer pouches up to 5kg bulk vacuum bags, flushed with inert food-grade nitrogen where required.'
-    },
-    {
-      title: 'Quality Control & Formalin Inspection Lab',
-      location: 'In-House Laboratory Facilities',
-      image: '/images/gallery/laboratorium-mutu.png',
-      desc: 'Rapid test station monitoring salt salinity percentages, digital water activity (aw), digital moisture percentage meters, and spectrophotometric screening for zero formalin or heavy metals.'
-    },
-    {
-      title: 'Cold Storage & Intermediate Warehousing',
-      location: 'Marunda Logistics Terminal',
-      image: '/images/gallery/grading-fish-maw.png',
-      desc: 'Dehumidified intermediate warehouse maintained at 15°C - 18°C for delicate commodities like fish maw and dried squid, plus 0°C cold room capacity for finished packed inventories.'
-    },
-    {
-      title: 'Container Loading & Stuffing Terminal',
-      location: 'Pelabuhan Tanjung Priok Access Corridor',
-      image: '/images/gallery/pemuatan-kontainer.png',
-      desc: 'Direct loading bays accommodating 20ft and 40ft standard and refrigerated (reefer) sea freight containers, supervised by tallymen to verify carton counts, pallet wrapping, and customs seals.'
-    }
-  ];
+export default function FacilityPage({
+  items = [],
+  loading = false,
+  onRequestQuote,
+  onNavigateHome
+}: FacilityPageProps) {
+  const { currentLang } = useTranslation();
+  const facilities = (items || []).map((item) => getLocalizedGalleryItem(item, currentLang));
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20">
@@ -74,7 +36,7 @@ export default function FacilityPage({ onRequestQuote, onNavigateHome }: Facilit
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-3">
               <Building2 className="w-3.5 h-3.5" />
-              <span>Muara Baru & Marunda Operations</span>
+              <span>Muara Baru &amp; Marunda Operations</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-serif-display">
               Hygienic Processing Facilities
@@ -88,37 +50,58 @@ export default function FacilityPage({ onRequestQuote, onNavigateHome }: Facilit
 
       {/* Facility Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {facilities.map((fac, idx) => (
-            <div key={idx} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:border-[#009bb3] hover:shadow-md transition flex flex-col justify-between">
-              <div>
-                <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
-                  <img
-                    src={fac.image}
-                    alt={fac.title}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="p-6">
-                  <div className="flex items-center gap-1.5 text-xs text-[#009bb3] font-semibold mb-1">
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>{fac.location}</span>
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-xs text-slate-500">
+            Memuat dokumentasi fasilitas dari database...
+          </div>
+        ) : facilities.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <ImageIcon className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-slate-900">Belum ada dokumentasi fasilitas terpublikasi</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Tambahkan atau publikasikan foto dokumentasi melalui Admin Control Panel → Galeri Fasilitas.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {facilities.map((fac, idx) => (
+              <div
+                key={fac.id}
+                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:border-[#009bb3] hover:shadow-md transition flex flex-col justify-between"
+              >
+                <div>
+                  <div className="aspect-[16/10] bg-slate-100 overflow-hidden relative">
+                    <img
+                      src={fac.imageUrl}
+                      alt={fac.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                    />
+                    <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm border border-slate-200 text-[#009bb3] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                      {getCategoryLabel('gallery', fac.category, currentLang).toUpperCase()}
+                    </span>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 leading-snug">{fac.title}</h3>
-                  <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">{fac.desc}</p>
+                  <div className="p-6">
+                    <div className="flex items-center gap-1.5 text-xs text-[#009bb3] font-semibold mb-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span>{fac.location}</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900 leading-snug">{fac.title}</h3>
+                    <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">{fac.description}</p>
+                  </div>
+                </div>
+
+                <div className="p-6 pt-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1 text-emerald-700 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    HACCP Monitored
+                  </span>
+                  <span className="text-slate-500 font-mono text-[11px]">Area #{idx + 1}</span>
                 </div>
               </div>
-
-              <div className="p-6 pt-0 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1 text-emerald-700 font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  HACCP Monitored
-                </span>
-                <span className="text-slate-500 font-mono text-[11px]">Area #{idx + 1}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Audit Invitation Banner */}
         <div className="mt-16 bg-slate-900 text-white rounded-3xl p-8 sm:p-12 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">

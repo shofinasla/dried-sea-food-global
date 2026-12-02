@@ -19,10 +19,42 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { ExportCommodity } from '../../types';
+import { adminFetch } from '../../utils/adminAuth';
 
 interface AdminProductsTabProps {
   commodities: ExportCommodity[];
   onRefresh: () => void;
+}
+
+const CANONICAL_CATEGORIES = [
+  { id: 'all', label: 'Semua Kategori' },
+  { id: 'Ikan Teri & Bilis Kering', label: 'Ikan Teri & Bilis Kering' },
+  { id: 'Ikan Asin Olahan Tradisional', label: 'Ikan Asin Olahan Tradisional' },
+  { id: 'Cumi & Sotong Kering', label: 'Cumi & Sotong Kering' },
+  { id: 'Gelembung Ikan / Fish Maw', label: 'Gelembung Ikan / Fish Maw' },
+  { id: 'Teripang & Hasil Laut Eksklusif', label: 'Teripang & Hasil Laut Eksklusif' },
+  { id: 'Hasil Laut & Pangan', label: 'Hasil Laut & Pangan' }
+];
+
+const LEGACY_CATEGORY_MAP: Record<string, string> = {
+  'ikan-teri-bilis-kering': 'Ikan Teri & Bilis Kering',
+  'teri-nasi': 'Ikan Teri & Bilis Kering',
+  'ikan-asin-olahan-tradisional': 'Ikan Asin Olahan Tradisional',
+  'ikan-asin': 'Ikan Asin Olahan Tradisional',
+  'cumi-sotong-kering': 'Cumi & Sotong Kering',
+  'cumi-kering': 'Cumi & Sotong Kering',
+  'gelembung-ikan-fish-maw': 'Gelembung Ikan / Fish Maw',
+  'fish-maw': 'Gelembung Ikan / Fish Maw',
+  'teripang-hasil-laut-eksklusif': 'Teripang & Hasil Laut Eksklusif',
+  'olahan-laut': 'Teripang & Hasil Laut Eksklusif',
+  'hasil-laut-pangan': 'Hasil Laut & Pangan'
+};
+
+function normalizeCategoryName(cat?: string | null): string {
+  const val = String(cat || '').trim();
+  if (!val) return 'Ikan Asin Olahan Tradisional';
+  const mapped = LEGACY_CATEGORY_MAP[val.toLowerCase()];
+  return mapped || val;
 }
 
 export default function AdminProductsTab({ commodities, onRefresh }: AdminProductsTabProps) {
@@ -40,30 +72,24 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
   // Form states
   const [formName, setFormName] = useState('');
   const [formLatinName, setFormLatinName] = useState('');
-  const [formCategory, setFormCategory] = useState('ikan-asin');
+  const [formCategory, setFormCategory] = useState('Ikan Asin Olahan Tradisional');
   const [formSku, setFormSku] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formPriceUSD, setFormPriceUSD] = useState<number>(12);
   const [formPriceIDR, setFormPriceIDR] = useState<number>(185000);
   const [formMoq, setFormMoq] = useState<number>(50);
   const [formImage, setFormImage] = useState('');
+  const [formStoragePath, setFormStoragePath] = useState('');
   const [formHsCode, setFormHsCode] = useState('0305.59.00');
   const [formOrigin, setFormOrigin] = useState('Pelabuhan Tanjung Emas, Jawa Tengah');
   const [formMoisture, setFormMoisture] = useState('< 15% (Ekspor Standar)');
-  const [formSalt, setFormSalt] = useState('4 - 8% (Rendah Bau)');
+  const [formSalt, setFormSalt] = useState('Grade AAA');
   const [formShelfLife, setFormShelfLife] = useState('12 - 18 Bulan');
   const [formPackaging, setFormPackaging] = useState('Vacuum Pack 500g / 1kg / Bulk Master Carton 10kg');
   const [formCertificates, setFormCertificates] = useState<string[]>(['HACCP Grade A', 'Health Certificate KKP RI', 'Certificate of Origin (COO)']);
   const [formIsPublished, setFormIsPublished] = useState(true);
 
-  const categoriesList = [
-    { id: 'all', label: 'Semua Kategori' },
-    { id: 'ikan-asin', label: 'Ikan Asin Kering' },
-    { id: 'teri-nasi', label: 'Teri Nasi Medan' },
-    { id: 'cumi-kering', label: 'Cumi Kering' },
-    { id: 'fish-maw', label: 'Fish Maw (Gelembung Ikan)' },
-    { id: 'olahan-laut', label: 'Hasil Laut Asap & Lainnya' }
-  ];
+  const categoriesList = CANONICAL_CATEGORIES;
 
   const availableCerts = [
     'HACCP Grade A',
@@ -76,7 +102,8 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
   ];
 
   const filteredItems = commodities.filter(item => {
-    const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
+    const normalizedItemCategory = normalizeCategoryName(item.category);
+    const matchesCat = selectedCategory === 'all' || normalizedItemCategory === selectedCategory || item.category === selectedCategory;
     const matchesSearch = searchQuery === '' ||
       Boolean(item.name && item.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
       Boolean(item.indonesianName && item.indonesianName.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -90,17 +117,18 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setEditingItem(null);
     setFormName('');
     setFormLatinName('');
-    setFormCategory('ikan-asin');
+    setFormCategory('Ikan Asin Olahan Tradisional');
     setFormSku(`DSG-PRD-${Math.floor(100 + Math.random() * 900)}`);
     setFormDescription('');
     setFormPriceUSD(12);
     setFormPriceIDR(185000);
     setFormMoq(50);
     setFormImage('https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80');
+    setFormStoragePath('');
     setFormHsCode('0305.59.00');
     setFormOrigin('Pelabuhan Tanjung Emas, Jawa Tengah');
     setFormMoisture('< 15% (Ekspor Standar)');
-    setFormSalt('4 - 8% (Sesuai Standar KKP)');
+    setFormSalt('Grade AAA');
     setFormShelfLife('12 - 18 Bulan');
     setFormPackaging('Vacuum Pack 500g / 1kg / Master Carton 10kg');
     setFormCertificates(['HACCP Grade A', 'Health Certificate KKP RI', 'Certificate of Origin (COO)']);
@@ -113,17 +141,18 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setEditingItem(item);
     setFormName(item.name || '');
     setFormLatinName(item.latinName || item.indonesianName || '');
-    setFormCategory(item.category || 'ikan-asin');
+    setFormCategory(normalizeCategoryName(item.category));
     setFormSku(item.sku || `DSG-${item.id.toUpperCase()}`);
     setFormDescription(item.description || '');
     setFormPriceUSD(item.priceUSDPerKg ?? item.price ?? 12);
     setFormPriceIDR(item.priceIDRPerKg ?? 185000);
     setFormMoq(item.moqKg ?? (item.specification?.moq ? parseInt(item.specification.moq) || 50 : 50));
     setFormImage(item.imageUrl || item.image || '');
+    setFormStoragePath(item.storagePath || '');
     setFormHsCode(item.hsCode || '0305.59.00');
     setFormOrigin(item.origin || item.specifications?.origin || 'Pelabuhan Tanjung Emas, Semarang');
     setFormMoisture(item.specification?.moisture || item.specifications?.moistureContent || '< 15%');
-    setFormSalt(item.specification?.colorTexture || item.specifications?.saltContent || '5 - 8%');
+    setFormSalt(item.specification?.grade || item.specifications?.saltContent || 'Grade AAA');
     setFormShelfLife(item.specification?.shelfLife || item.specifications?.shelfLife || '12 Bulan');
     setFormPackaging(
       Array.isArray(item.packaging) 
@@ -151,25 +180,26 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     }
 
     setUploadingImage(true);
+    setErrorMsg(null);
     const reader = new FileReader();
     reader.onload = async (event) => {
       const dataUrl = event.target?.result as string;
       try {
-        const response = await fetch('/api/admin/upload', {
+        const response = await adminFetch('/api/admin/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ dataUrl, filename: file.name })
+          body: JSON.stringify({ dataUrl, filename: file.name, folder: 'products' })
         });
-        const data = await response.json();
-        if (data.success) {
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.success) {
           setFormImage(data.url);
-          setSuccessMsg('Gambar berhasil diunggah!');
+          setFormStoragePath(data.storagePath || '');
+          setSuccessMsg('Gambar berhasil diunggah ke Supabase Storage!');
           setTimeout(() => setSuccessMsg(null), 3000);
         } else {
-          setErrorMsg(data.error || 'Gagal memproses gambar.');
+          setErrorMsg(data.error || 'Gagal mengunggah gambar ke Supabase Storage.');
         }
-      } catch (err) {
+      } catch {
         setErrorMsg('Gagal mengunggah gambar ke server.');
       } finally {
         setUploadingImage(false);
@@ -197,6 +227,8 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
 
     setSaving(true);
 
+    const packagingLabel = formPackaging.split(',').map(s => s.trim()).filter(Boolean).join(', ') || 'Master Carton 10kg';
+
     const payload = {
       name: formName.trim(),
       latinName: formLatinName.trim() || formName.trim(),
@@ -209,12 +241,13 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
       moqKg: Number(formMoq) || 25,
       imageUrl: formImage.trim() || 'https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80',
       image: formImage.trim() || 'https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80',
+      storagePath: formStoragePath.trim() || undefined,
       hsCode: formHsCode.trim(),
       origin: formOrigin.trim(),
       specification: {
         grade: formSalt.trim() || 'Grade AAA',
         moisture: formMoisture.trim(),
-        packaging: formPackaging.split(',').map(s => s.trim()).filter(Boolean).join(', '),
+        packaging: packagingLabel,
         moq: `${formMoq} kg`,
         shelfLife: formShelfLife.trim(),
         colorTexture: 'Alami Kering'
@@ -226,7 +259,7 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
         origin: formOrigin.trim(),
         dryingMethod: 'Solar Dome Dryer & Higienis 100%'
       },
-      packaging: formPackaging.split(',').map(s => s.trim()).filter(Boolean),
+      packaging: packagingLabel,
       certifications: formCertificates,
       status: formIsPublished ? 'published' : 'draft',
       isPublished: formIsPublished
@@ -235,34 +268,32 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     try {
       let response;
       if (editingItem) {
-        response = await fetch(`/api/admin/products/${editingItem.id}`, {
+        response = await adminFetch(`/api/admin/products/${editingItem.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify(payload)
         });
       } else {
-        response = await fetch('/api/admin/products', {
+        response = await adminFetch('/api/admin/products', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify(payload)
         });
       }
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        setErrorMsg(data.error || 'Gagal menyimpan data komoditas.');
+        setErrorMsg(data.error || 'Gagal menyimpan data komoditas ke Supabase.');
         setSaving(false);
         return;
       }
 
-      setSuccessMsg(editingItem ? 'Komoditas berhasil diperbarui!' : 'Komoditas baru berhasil ditambahkan!');
+      setSuccessMsg(editingItem ? 'Komoditas berhasil diperbarui di Supabase!' : 'Komoditas baru berhasil diterbitkan ke Supabase!');
       setIsModalOpen(false);
       onRefresh();
       setTimeout(() => setSuccessMsg(null), 3000);
-    } catch (err) {
+    } catch {
       setErrorMsg('Terjadi kesalahan jaringan saat menyimpan.');
     } finally {
       setSaving(false);
@@ -271,20 +302,19 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(`/api/admin/products/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+      const response = await adminFetch(`/api/admin/products/${id}`, {
+        method: 'DELETE'
       });
-      const data = await response.json();
-      if (data.success) {
-        setSuccessMsg('Komoditas berhasil dihapus dari katalog.');
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSuccessMsg('Komoditas berhasil dihapus dari Supabase.');
         setDeleteConfirmId(null);
         onRefresh();
         setTimeout(() => setSuccessMsg(null), 3000);
       } else {
         setErrorMsg(data.error || 'Gagal menghapus komoditas.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Gagal menghapus komoditas.');
     }
   };
@@ -449,7 +479,7 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
 
                     {/* Status */}
                     <td className="py-3.5 px-4">
-                      {(item.status === 'published' || item.isPublished !== false) ? (
+                      {(item.status ? item.status === 'published' : item.isPublished !== false) ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold">
                           <Check className="w-3 h-3" />
                           <span>Publik</span>
@@ -554,11 +584,11 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
                     onChange={(e) => setFormCategory(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-teal-500 cursor-pointer"
                   >
-                    <option value="ikan-asin">Ikan Asin Kering</option>
-                    <option value="teri-nasi">Teri Nasi Medan</option>
-                    <option value="cumi-kering">Cumi Kering</option>
-                    <option value="fish-maw">Fish Maw (Gelembung Ikan)</option>
-                    <option value="olahan-laut">Hasil Laut Asap & Lainnya</option>
+                    {CANONICAL_CATEGORIES.filter((c) => c.id !== 'all').map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

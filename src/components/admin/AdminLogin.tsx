@@ -11,9 +11,13 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { COMPANY_PROFILE } from '../../data/initialData';
+import { setAdminAccessToken } from '../../utils/adminAuth';
 
 interface AdminLoginProps {
-  onLoginSuccess: (user: { id: string; username: string; name: string; role: string }) => void;
+  onLoginSuccess: (
+    user: { id: string; username: string; name: string; role: string },
+    token?: string
+  ) => void;
 }
 
 export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
@@ -30,7 +34,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
     setSuccessMsg(null);
 
     if (!username.trim() || !password.trim()) {
-      setError('Harap masukkan username dan kata sandi admin.');
+      setError('Harap masukkan email/username dan kata sandi admin.');
       return;
     }
 
@@ -39,12 +43,16 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
     try {
       const response = await fetch('/api/admin/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         credentials: 'include',
-        body: JSON.stringify({ username: username.trim(), password })
+        cache: 'no-store',
+        body: JSON.stringify({ username: username.trim(), email: username.trim(), password })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
         setError(data.error || 'Autentikasi gagal. Periksa kembali kredensial Anda.');
@@ -52,11 +60,15 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
         return;
       }
 
-      setSuccessMsg('Autentikasi terverifikasi. Membuka Control Panel...');
+      if (data.token) {
+        setAdminAccessToken(data.token);
+      }
+
+      setSuccessMsg('Autentikasi Supabase terverifikasi. Membuka Control Panel...');
       setTimeout(() => {
-        onLoginSuccess(data.user);
-      }, 600);
-    } catch (err: any) {
+        onLoginSuccess(data.user, data.token);
+      }, 450);
+    } catch {
       setError('Gagal terhubung ke server autentikasi. Silakan coba sesaat lagi.');
       setLoading(false);
     }
@@ -84,7 +96,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           </p>
           <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-950/60 border border-teal-800/60 text-teal-400 text-[11px] font-mono font-medium">
             <Lock className="w-3 h-3 text-teal-400" />
-            <span>Encrypted Session • TLS 1.3 Active</span>
+            <span>Supabase Auth • Protected Session</span>
           </div>
         </div>
 
@@ -108,10 +120,10 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
               </div>
             )}
 
-            {/* Username Input */}
+            {/* Username / Email Input */}
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Username Admin
+                Email / Username Admin
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -121,7 +133,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Masukkan username admin"
+                  placeholder="Masukkan email atau username admin"
                   autoComplete="username"
                   autoFocus
                   required

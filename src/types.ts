@@ -28,13 +28,18 @@ export interface StrategicPartner {
 
 export interface AdminStats {
   totalProducts: number;
-  activeProducts: number;
+  activeProducts?: number;
+  publishedProducts?: number;
+  draftProducts?: number;
+  archivedProducts?: number;
   totalArticles: number;
   publishedArticles: number;
+  draftArticles?: number;
   totalInquiries: number;
   newInquiries: number;
   totalGallery: number;
-  activeVisitors: number;
+  publishedGallery?: number;
+  activeVisitors?: number;
 }
 
 export type ExportInquiry = ContactInquiry;
@@ -67,6 +72,7 @@ export interface GalleryItem {
   titleAr?: string;
   category: 'facilities' | 'fleet' | 'operations' | 'team' | 'projects' | 'processing' | 'storage' | 'commodities' | 'shipping' | 'sustainability';
   imageUrl: string;
+  storagePath?: string;
   location: string;
   locationEn?: string;
   locationAr?: string;
@@ -78,13 +84,15 @@ export interface GalleryItem {
   descriptionAr?: string;
   tags: string[];
   dimensions?: string;
+  sortOrder?: number;
+  isPublished?: boolean;
 }
 
 export interface AdminUser {
   id: string;
   username: string;
   name: string;
-  role: 'admin' | 'editor' | 'author';
+  role: 'super_admin' | 'admin' | 'editor' | 'author' | string;
   email?: string;
   avatarUrl?: string;
   lastLogin?: string;
@@ -331,6 +339,7 @@ export interface ExportCommodity {
   keyMarkets?: string[];
   imageUrl?: string;
   image?: string;
+  storagePath?: string;
   galleryImages?: string[];
   description: string;
   descriptionEn?: string;

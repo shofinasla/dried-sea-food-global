@@ -20,6 +20,7 @@ interface AdminDashboardTabProps {
   commodities: ExportCommodity[];
   blogPosts: BlogPost[];
   inquiries: any[];
+  galleryCount?: number;
   onNavigateTab: (tab: string) => void;
   onAddNewProduct: () => void;
   onAddNewArticle: () => void;
@@ -30,13 +31,18 @@ export default function AdminDashboardTab({
   commodities,
   blogPosts,
   inquiries,
+  galleryCount = 0,
   onNavigateTab,
   onAddNewProduct,
   onAddNewArticle
 }: AdminDashboardTabProps) {
-  const publishedProductsCount = commodities.filter(c => c.isPublished !== false).length;
-  const publishedArticlesCount = blogPosts.filter(p => p.status !== 'draft').length;
-  const pendingInquiriesCount = inquiries.filter(i => i.status === 'new' || !i.status).length;
+  const publishedProductsCount =
+    stats?.publishedProducts ??
+    commodities.filter((c) => (c.status ? c.status === 'published' : c.isPublished !== false)).length;
+  const publishedArticlesCount =
+    stats?.publishedArticles ?? blogPosts.filter((p) => p.status !== 'draft').length;
+  const pendingInquiriesCount =
+    stats?.newInquiries ?? inquiries.filter((i) => i.status === 'new' || !i.status).length;
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -175,7 +181,7 @@ export default function AdminDashboardTab({
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-black text-white">
-            {stats?.totalGallery ?? 8}
+            {stats?.totalGallery ?? galleryCount}
           </div>
           <div className="text-xs text-slate-400 font-medium mt-1">
             Foto Dokumentasi Hub

@@ -46,8 +46,8 @@ export default function ProductsPage({
       const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q || 
-        product.name.toLowerCase().includes(q) ||
-        product.indonesianName.toLowerCase().includes(q) ||
+        (product.name && product.name.toLowerCase().includes(q)) ||
+        (product.indonesianName && product.indonesianName.toLowerCase().includes(q)) ||
         (product.hsCode && product.hsCode.toLowerCase().includes(q)) ||
         (product.origin && product.origin.toLowerCase().includes(q)) ||
         (product.description && product.description.toLowerCase().includes(q));

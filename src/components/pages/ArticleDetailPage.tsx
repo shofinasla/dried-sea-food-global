@@ -1,23 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Clock, 
-  User, 
-  Share2, 
-  Tag, 
-  MessageSquare, 
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle2
-} from 'lucide-react';
-import { BlogPost } from '../../types';
+import { ArrowLeft, Calendar, Clock, Tag, MessageSquare, AlertCircle } from 'lucide-react';
+import { BlogComment, BlogPost } from '../../types';
 import { trackMetaEvent } from '../../utils/analytics';
 
 interface ArticleDetailPageProps {
   article: BlogPost;
   allArticles: BlogPost[];
   onSelectArticle: (a: BlogPost) => void;
+  onAddComment?: (
+    postId: string,
+    comment: { author: string; email: string; content: string }
+  ) => Promise<BlogComment | void>;
   onRequestQuote: () => void;
   onNavigateInsights: () => void;
   onNavigateHome: () => void;
@@ -27,6 +20,7 @@ export default function ArticleDetailPage({
   article,
   allArticles,
   onSelectArticle,
+  onAddComment,
   onRequestQuote,
   onNavigateInsights,
   onNavigateHome
@@ -34,8 +28,14 @@ export default function ArticleDetailPage({
   const [commentName, setCommentName] = useState('');
   const [commentEmail, setCommentEmail] = useState('');
   const [commentBody, setCommentBody] = useState('');
-  const [comments, setComments] = useState(article.comments || []);
+  const [comments, setComments] = useState<BlogComment[]>(article.comments || []);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setComments(article.comments || []);
+  }, [article.id, article.comments]);
 
   useEffect(() => {
     if (article) {
@@ -48,25 +48,52 @@ export default function ArticleDetailPage({
     }
   }, [article.id]);
 
-  const handleCommentSubmit = (e: React.FormEvent) => {
+  const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentName.trim() || !commentBody.trim()) return;
-    const newComm = {
-      id: `c-${Date.now()}`,
+
+    setSubmitting(true);
+    setCommentError(null);
+    const payload = {
       author: commentName.trim(),
       email: commentEmail.trim(),
-      content: commentBody.trim(),
-      createdAt: 'Just now'
+      content: commentBody.trim()
     };
-    setComments([newComm, ...comments]);
-    setCommentName('');
-    setCommentEmail('');
-    setCommentBody('');
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 4000);
+
+    try {
+      let createdComment: BlogComment | undefined;
+      if (onAddComment) {
+        const res = await onAddComment(article.id, payload);
+        if (res) createdComment = res;
+      }
+
+      if (!createdComment) {
+        createdComment = {
+          id: `c-${Date.now()}`,
+          author: payload.author,
+          email: payload.email,
+          content: payload.content,
+          createdAt: 'Just now'
+        };
+      }
+
+      setComments((prev) => {
+        if (prev.some((c) => c.id === createdComment!.id)) return prev;
+        return [...prev, createdComment!];
+      });
+      setCommentName('');
+      setCommentEmail('');
+      setCommentBody('');
+      setSubmitted(true);
+      setTimeout(() => setSubmitted(false), 4000);
+    } catch (err: any) {
+      setCommentError(err?.message || 'Gagal mengirim komentar ke database.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const related = allArticles.filter(a => a.id !== article.id).slice(0, 2);
+  const related = allArticles.filter((a) => a.id !== article.id).slice(0, 2);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20">
@@ -109,9 +136,15 @@ export default function ArticleDetailPage({
 
           <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-500 pb-6 border-b border-slate-100">
             <div className="flex items-center gap-2 font-medium text-slate-700">
-              <img src={article.author.avatar} alt={article.author.name} className="w-6 h-6 rounded-full object-cover" />
-              <span>{article.author.name}</span>
-              <span className="text-slate-400">({article.author.role})</span>
+              {article.author?.avatar && (
+                <img
+                  src={article.author.avatar}
+                  alt={article.author?.name || 'Author'}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
+              )}
+              <span>{article.author?.name || 'Tim Redaksi Dried Seafood Global'}</span>
+              {article.author?.role && <span className="text-slate-400">({article.author.role})</span>}
             </div>
             <span>•</span>
             <div className="flex items-center gap-1">
@@ -126,9 +159,11 @@ export default function ArticleDetailPage({
           </div>
 
           {/* Featured Image */}
-          <div className="mt-6 aspect-[16/9] rounded-xl overflow-hidden bg-slate-100">
-            <img src={article.coverImage} alt={article.title} className="w-full h-full object-cover" />
-          </div>
+          {article.coverImage && (
+            <div className="mt-6 aspect-[16/9] rounded-xl overflow-hidden bg-slate-100">
+              <img src={article.coverImage} alt={article.title} className="w-full h-full object-cover" />
+            </div>
+          )}
 
           {/* Excerpt Lead */}
           <p className="mt-8 text-sm sm:text-base text-slate-700 font-medium leading-relaxed italic bg-slate-50 p-4 rounded-xl border border-slate-100">
@@ -180,14 +215,20 @@ export default function ArticleDetailPage({
           <form onSubmit={handleCommentSubmit} className="space-y-3 mb-8 pb-8 border-b border-slate-100">
             {submitted && (
               <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
-                Thank you! Your comment has been submitted.
+                Thank you! Your comment has been saved.
+              </div>
+            )}
+            {commentError && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{commentError}</span>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
                 value={commentName}
-                onChange={e => setCommentName(e.target.value)}
+                onChange={(e) => setCommentName(e.target.value)}
                 placeholder="Your Name *"
                 required
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3]"
@@ -195,14 +236,14 @@ export default function ArticleDetailPage({
               <input
                 type="email"
                 value={commentEmail}
-                onChange={e => setCommentEmail(e.target.value)}
+                onChange={(e) => setCommentEmail(e.target.value)}
                 placeholder="Your Email (Optional)"
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3]"
               />
             </div>
             <textarea
               value={commentBody}
-              onChange={e => setCommentBody(e.target.value)}
+              onChange={(e) => setCommentBody(e.target.value)}
               placeholder="Write your comment or question..."
               rows={3}
               required
@@ -210,16 +251,17 @@ export default function ArticleDetailPage({
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-[#009bb3] transition"
+              disabled={submitting}
+              className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-[#009bb3] transition disabled:opacity-50"
             >
-              Post Comment
+              {submitting ? 'Posting...' : 'Post Comment'}
             </button>
           </form>
 
           {/* List of Comments */}
           <div className="space-y-4">
             {comments.map((cm, idx) => (
-              <div key={idx} className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+              <div key={cm.id || idx} className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
                 <div className="flex items-center justify-between font-bold text-slate-800">
                   <span>{cm.author}</span>
                   <span className="text-[10px] text-slate-400 font-normal">{cm.createdAt}</span>
@@ -229,6 +271,22 @@ export default function ArticleDetailPage({
             ))}
           </div>
         </div>
+
+        {/* Related Articles */}
+        {related.length > 0 && (
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {related.map((rel) => (
+              <button
+                key={rel.id}
+                onClick={() => onSelectArticle(rel)}
+                className="text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-[#009bb3] transition"
+              >
+                <div className="text-[10px] font-bold text-[#009bb3] uppercase mb-1">{rel.category}</div>
+                <div className="text-sm font-bold text-slate-900 line-clamp-2">{rel.title}</div>
+              </button>
+            ))}
+          </div>
+        )}
       </article>
     </div>
   );

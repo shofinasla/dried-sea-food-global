@@ -15,10 +15,12 @@ import {
   Lock,
   RefreshCw,
   Sparkles,
-  ChevronRight
+  ChevronRight,
+  AlertCircle
 } from 'lucide-react';
 import { COMPANY_PROFILE } from '../../data/initialData';
 import { ExportCommodity, BlogPost, ExportInquiry, GalleryItem, SeoConfig, AdminStats } from '../../types';
+import { adminFetch, clearAdminAccessToken } from '../../utils/adminAuth';
 
 import AdminDashboardTab from './AdminDashboardTab';
 import AdminProductsTab from './AdminProductsTab';
@@ -46,6 +48,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
   const [seoConfig, setSeoConfig] = useState<SeoConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
 
   // Set noindex robot meta tag and tab title for admin portal
   useEffect(() => {
@@ -78,7 +81,14 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
 
   const loadAllAdminData = async (isManual = false) => {
     if (isManual) setRefreshing(true);
+    setAdminError(null);
     try {
+      const fetchEndpoint = async (url: string) => {
+        const res = await adminFetch(url);
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, status: res.status, data };
+      };
+
       const [
         statsRes,
         prodRes,
@@ -87,22 +97,34 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
         galRes,
         seoRes
       ] = await Promise.all([
-        fetch('/api/admin/stats', { credentials: 'include' }).then(r => r.json()).catch(() => ({ stats: null })),
-        fetch('/api/admin/products', { credentials: 'include' }).then(r => r.json()).catch(() => ({ products: [] })),
-        fetch('/api/admin/articles', { credentials: 'include' }).then(r => r.json()).catch(() => ({ articles: [] })),
-        fetch('/api/admin/inquiries', { credentials: 'include' }).then(r => r.json()).catch(() => ({ inquiries: [] })),
-        fetch('/api/admin/gallery', { credentials: 'include' }).then(r => r.json()).catch(() => ({ gallery: [] })),
-        fetch('/api/admin/seo', { credentials: 'include' }).then(r => r.json()).catch(() => ({ seo: null }))
+        fetchEndpoint('/api/admin/stats'),
+        fetchEndpoint('/api/admin/products'),
+        fetchEndpoint('/api/admin/articles'),
+        fetchEndpoint('/api/admin/inquiries'),
+        fetchEndpoint('/api/admin/gallery'),
+        fetchEndpoint('/api/admin/seo')
       ]);
 
-      if (statsRes.stats) setStats(statsRes.stats);
-      if (prodRes.products) setCommodities(prodRes.products);
-      if (artRes.articles) setBlogPosts(artRes.articles);
-      if (inqRes.inquiries) setInquiries(inqRes.inquiries);
-      if (galRes.gallery) setGalleryItems(galRes.gallery);
-      if (seoRes.seo) setSeoConfig(seoRes.seo);
-    } catch (err) {
-      console.error('Error loading admin data:', err);
+      const firstError = [statsRes, prodRes, artRes, inqRes, galRes, seoRes].find((r) => !r.ok);
+      if (firstError) {
+        if (firstError.status === 401) {
+          clearAdminAccessToken();
+          setAdminError('Sesi admin kedaluwarsa. Silakan login ulang.');
+        } else {
+          setAdminError(firstError.data?.error || `Gagal sinkronisasi Supabase (HTTP ${firstError.status}).`);
+        }
+      }
+
+      if (statsRes.ok && statsRes.data?.stats) setStats(statsRes.data.stats);
+      if (prodRes.ok && Array.isArray(prodRes.data?.products)) setCommodities(prodRes.data.products);
+      if (artRes.ok && Array.isArray(artRes.data?.articles)) setBlogPosts(artRes.data.articles);
+      if (inqRes.ok && Array.isArray(inqRes.data?.inquiries)) setInquiries(inqRes.data.inquiries);
+      const galList = galRes.data?.items ?? galRes.data?.gallery;
+      if (galRes.ok && Array.isArray(galList)) setGalleryItems(galList);
+      const seoData = seoRes.data?.seo ?? seoRes.data?.settings;
+      if (seoRes.ok && seoData) setSeoConfig(seoData);
+    } catch (err: any) {
+      setAdminError(err?.message || 'Gagal memuat data control panel dari Supabase.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -125,13 +147,13 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
 
   const handleLogoutClick = async () => {
     try {
-      await fetch('/api/admin/logout', {
-        method: 'POST',
-        credentials: 'include'
+      await adminFetch('/api/admin/logout', {
+        method: 'POST'
       });
-    } catch (e) {
-      // continue
+    } catch {
+      // continue logout
     }
+    clearAdminAccessToken();
     onLogout();
   };
 
@@ -324,6 +346,17 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
 
         {/* Content Area */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          {adminError && (
+            <div className="mb-6 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
+              <div className="flex items-center gap-2 font-medium">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{adminError}</span>
+              </div>
+              <button onClick={() => setAdminError(null)} className="text-rose-400 hover:text-rose-200 cursor-pointer">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {loading ? (
             <div className="h-64 flex flex-col items-center justify-center gap-3 text-slate-400">
               <div className="w-8 h-8 border-2 border-teal-500/30 border-t-teal-500 rounded-full animate-spin" />
@@ -337,6 +370,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
                   commodities={commodities}
                   blogPosts={blogPosts}
                   inquiries={inquiries}
+                  galleryCount={galleryItems.length}
                   onNavigateTab={(tab) => setActiveTab(tab)}
                   onAddNewProduct={() => setActiveTab('products')}
                   onAddNewArticle={() => setActiveTab('articles')}

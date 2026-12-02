@@ -82,7 +82,9 @@ export default function RequestQuotePage({
         packaging: packaging,
         destinationPort: destinationPort,
         deliveryDate: targetDate,
-        message: message.trim(),
+        message:
+          message.trim() ||
+          `${inquiryType} — ${selectedProduct} | Qty: ${quantity || 'TBD'} | Pkg: ${packaging} | Port: ${destinationPort || country.trim()}`,
         createdAt: new Date().toISOString()
       };
 

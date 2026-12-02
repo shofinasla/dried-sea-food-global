@@ -10,6 +10,7 @@ import {
   EyeOff,
   UserCheck
 } from 'lucide-react';
+import { adminFetch } from '../../utils/adminAuth';
 
 interface AdminSecurityTabProps {
   currentUser: { id: string; username: string; name: string; role: string } | null;
@@ -44,23 +45,22 @@ export default function AdminSecurityTab({ currentUser }: AdminSecurityTabProps)
     setSaving(true);
 
     try {
-      const response = await fetch('/api/admin/change-password', {
+      const response = await adminFetch('/api/admin/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ oldPassword, newPassword })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.ok && data.success) {
-        setSuccessMsg('Kata sandi admin berhasil diperbarui dengan aman.');
+        setSuccessMsg('Kata sandi admin berhasil diperbarui di Supabase Auth.');
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
       } else {
         setErrorMsg(data.error || 'Gagal mengganti kata sandi.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Terjadi kesalahan koneksi.');
     } finally {
       setSaving(false);
@@ -77,7 +77,7 @@ export default function AdminSecurityTab({ currentUser }: AdminSecurityTabProps)
           <span>Keamanan Akun & Kredensial Admin</span>
         </h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          Perbarui kata sandi admin secara terenkripsi menggunakan algoritma cryptographic scrypt.
+          Perbarui kata sandi admin secara aman melalui Supabase Auth & kontrol akses berbasis peran (admin_profiles).
         </p>
       </div>
 

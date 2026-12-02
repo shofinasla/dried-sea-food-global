@@ -3,27 +3,27 @@ import { ExportCommodity, ExportWorkflowStep, BuyerTestimonial, GalleryItem, Ser
 export function getLocalizedCommodity(c: ExportCommodity, lang: string): ExportCommodity {
   const isId = lang === 'id';
   const isAr = lang === 'ar';
-  const isZh = lang === 'zh';
+  const spec = c.specification || {};
 
   let name = c.name;
   let category = c.category;
-  let origin = c.origin;
-  let description = c.description;
+  let origin = c.origin || 'Indonesia';
+  let description = c.description || '';
   let supplyCapacity = c.supplyCapacity;
-  let grade = c.specification.grade;
-  let packaging = c.specification.packaging;
-  let colorTexture = c.specification.colorTexture;
-  let moq = c.specification.moq;
-  let shelfLife = c.specification.shelfLife;
+  let grade = spec.grade;
+  let packaging = spec.packaging;
+  let colorTexture = spec.colorTexture;
+  let moq = spec.moq;
+  let shelfLife = spec.shelfLife;
 
   if (isId) {
     name = c.indonesianName || c.name;
-    // Already in Indonesian in initialData.ts
     return {
       ...c,
       name,
-      origin: c.origin,
-      description: c.description
+      origin,
+      description,
+      specification: spec
     };
   }
 

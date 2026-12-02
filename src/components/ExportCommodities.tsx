@@ -244,19 +244,19 @@ export default function ExportCommodities({
                     <div className="bg-slate-50 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-slate-100 space-y-1 sm:space-y-2 mb-2 sm:mb-4 text-[9px] sm:text-[11px]">
                       <div className="flex justify-between items-center text-slate-500 gap-1">
                         <span className="shrink-0">{t.commodities?.grade || (currentLang === 'ar' ? 'الجودة:' : 'Grade:')}</span>
-                        <span className="text-[#009bb3] font-black truncate">{item.specification.grade}</span>
+                        <span className="text-[#009bb3] font-black truncate">{item.specification?.grade || 'Export Grade A'}</span>
                       </div>
                       <div className="flex justify-between items-center text-slate-500 gap-1">
                         <span className="shrink-0">{t.commodities?.moq || (currentLang === 'ar' ? 'الطلب:' : 'MOQ:')}</span>
-                        <span className="text-slate-800 font-bold truncate">{item.specification.moq}</span>
+                        <span className="text-slate-800 font-bold truncate">{item.specification?.moq || (item.moqKg ? `${item.moqKg} Kg` : '500 Kg')}</span>
                       </div>
                       <div className="hidden sm:flex justify-between items-center text-slate-500 gap-1">
                         <span className="shrink-0">{t.commodities?.origin || (currentLang === 'ar' ? 'المنشأ:' : 'Asal:')}</span>
-                        <span className="text-slate-800 font-semibold text-right max-w-[140px] truncate">{item.origin}</span>
+                        <span className="text-slate-800 font-semibold text-right max-w-[140px] truncate">{item.origin || 'Indonesia'}</span>
                       </div>
                       <div className="flex justify-between items-center text-slate-500 gap-1">
                         <span className="shrink-0">{t.commodities?.supplyCapacity || (currentLang === 'ar' ? 'الإمداد:' : 'Pasokan:')}</span>
-                        <span className="text-[#519992] font-black truncate">{item.supplyCapacity}</span>
+                        <span className="text-[#519992] font-black truncate">{item.supplyCapacity || '25 MT / Month'}</span>
                       </div>
                     </div>
 
@@ -266,7 +266,7 @@ export default function ExportCommodities({
                         {t.commodities?.certifications || (currentLang === 'ar' ? 'شهادات الجودة:' : 'Sertifikasi Mutu:')}
                       </span>
                       <div className="flex flex-wrap gap-1 sm:gap-1.5">
-                        {item.certifications.slice(0, 2).map((cert, idx) => (
+                        {(item.certifications || []).slice(0, 2).map((cert, idx) => (
                           <span 
                             key={idx}
                             className="px-1.5 sm:px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#009bb3] text-[8px] sm:text-[10px] font-bold flex items-center gap-1"
@@ -275,9 +275,9 @@ export default function ExportCommodities({
                             <span className="truncate max-w-[75px] sm:max-w-none">{cert}</span>
                           </span>
                         ))}
-                        {item.certifications.length > 2 && (
+                        {(item.certifications || []).length > 2 && (
                           <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[8px] sm:text-[10px] font-bold">
-                            +{item.certifications.length - 2}
+                            +{(item.certifications || []).length - 2}
                           </span>
                         )}
                       </div>
@@ -373,20 +373,33 @@ export default function ExportCommodities({
               <div className="p-6 sm:p-8 bg-slate-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200">
                 <div>
                   <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200 mb-4 border border-slate-200">
-                    <img
-                      src={activeModalCommodity.galleryImages[activeImageIndex] || activeModalCommodity.imageUrl}
-                      alt={activeModalCommodity.name}
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[11px] font-mono text-white">
-                      {uiTexts.photoCount(activeImageIndex + 1, activeModalCommodity.galleryImages.length)}
-                    </div>
+                    {(() => {
+                      const modalGallery =
+                        activeModalCommodity.galleryImages && activeModalCommodity.galleryImages.length > 0
+                          ? activeModalCommodity.galleryImages
+                          : [activeModalCommodity.imageUrl || '/images/products/exp-teri-nasi-1.png'];
+                      return (
+                        <>
+                          <img
+                            src={modalGallery[activeImageIndex] || modalGallery[0]}
+                            alt={activeModalCommodity.name}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[11px] font-mono text-white">
+                            {uiTexts.photoCount(activeImageIndex + 1, modalGallery.length)}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
 
                   {/* Thumbnail Row */}
                   <div className="flex items-center gap-2">
-                    {activeModalCommodity.galleryImages.map((img, idx) => (
+                    {(activeModalCommodity.galleryImages && activeModalCommodity.galleryImages.length > 0
+                      ? activeModalCommodity.galleryImages
+                      : [activeModalCommodity.imageUrl || '/images/products/exp-teri-nasi-1.png']
+                    ).map((img, idx) => (
                       <button
                         key={idx}
                         onClick={() => setActiveImageIndex(idx)}
@@ -406,7 +419,7 @@ export default function ExportCommodities({
                     {uiTexts.destinations}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {activeModalCommodity.keyMarkets.map((market, idx) => (
+                    {(activeModalCommodity.keyMarkets || []).map((market, idx) => (
                       <span key={idx} className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs flex items-center gap-1 shadow-xs">
                         <Globe2 className="w-3 h-3 text-[#009bb3]" />
                         <span>{market}</span>
@@ -450,9 +463,9 @@ export default function ExportCommodities({
                     </div>
                     <div className="grid grid-cols-3 py-1 border-b border-slate-200">
                       <span className="text-slate-500">{uiTexts.grade}</span>
-                      <span className="col-span-2 text-[#009bb3] font-black">{activeModalCommodity.specification.grade}</span>
+                      <span className="col-span-2 text-[#009bb3] font-black">{activeModalCommodity.specification?.grade || 'Export Grade A'}</span>
                     </div>
-                    {activeModalCommodity.specification.moisture && (
+                    {activeModalCommodity.specification?.moisture && (
                       <div className="grid grid-cols-3 py-1 border-b border-slate-200">
                         <span className="text-slate-500">{uiTexts.moisture}</span>
                         <span className="col-span-2 text-slate-800">{activeModalCommodity.specification.moisture}</span>
@@ -460,17 +473,17 @@ export default function ExportCommodities({
                     )}
                     <div className="grid grid-cols-3 py-1 border-b border-slate-200">
                       <span className="text-slate-500">{uiTexts.packaging}</span>
-                      <span className="col-span-2 text-slate-800">{activeModalCommodity.specification.packaging}</span>
+                      <span className="col-span-2 text-slate-800">{activeModalCommodity.specification?.packaging || activeModalCommodity.packaging || 'Master Carton 10 Kg'}</span>
                     </div>
                     <div className="grid grid-cols-3 py-1 border-b border-slate-200">
                       <span className="text-slate-500">{uiTexts.moq}</span>
-                      <span className="col-span-2 text-[#519992] font-black">{activeModalCommodity.specification.moq}</span>
+                      <span className="col-span-2 text-[#519992] font-black">{activeModalCommodity.specification?.moq || (activeModalCommodity.moqKg ? `${activeModalCommodity.moqKg} Kg` : '500 Kg')}</span>
                     </div>
                     <div className="grid grid-cols-3 py-1 border-b border-slate-200">
                       <span className="text-slate-500">{uiTexts.supplyCapacity}</span>
-                      <span className="col-span-2 text-slate-800">{activeModalCommodity.supplyCapacity}</span>
+                      <span className="col-span-2 text-slate-800">{activeModalCommodity.supplyCapacity || '25 MT / Month'}</span>
                     </div>
-                    {activeModalCommodity.specification.colorTexture && (
+                    {activeModalCommodity.specification?.colorTexture && (
                       <div className="grid grid-cols-3 py-1">
                         <span className="text-slate-500">{uiTexts.characteristics}</span>
                         <span className="col-span-2 text-slate-700">{activeModalCommodity.specification.colorTexture}</span>
@@ -484,7 +497,7 @@ export default function ExportCommodities({
                       {uiTexts.certifications}
                     </span>
                     <div className="flex flex-wrap gap-2">
-                      {activeModalCommodity.certifications.map((c, i) => (
+                      {(activeModalCommodity.certifications || []).map((c, i) => (
                         <span key={i} className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold flex items-center gap-1.5">
                           <ShieldCheck className="w-3.5 h-3.5 text-[#009bb3]" />
                           <span>{c}</span>

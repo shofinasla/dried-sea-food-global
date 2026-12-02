@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { BlogPost } from '../../types';
 import { normalizeBlogCategory } from '../../i18n/categoryLabels';
+import { adminFetch } from '../../utils/adminAuth';
 
 interface AdminArticlesTabProps {
   blogPosts: BlogPost[];
@@ -46,6 +47,7 @@ export default function AdminArticlesTab({ blogPosts, onRefresh }: AdminArticles
   const [formExcerpt, setFormExcerpt] = useState('');
   const [formContent, setFormContent] = useState('');
   const [formCoverImage, setFormCoverImage] = useState('');
+  const [formStoragePath, setFormStoragePath] = useState('');
   const [formCategory, setFormCategory] = useState('ekspor-pasar');
   const [formAuthorName, setFormAuthorName] = useState('Tim Riset Dried Seafood Global');
   const [formAuthorRole, setFormAuthorRole] = useState('Fisheries Trade Analyst');
@@ -102,6 +104,7 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
 * Memenuhi batas uji mikrobiologi bebas Salmonella dan E. coli.
 * Sertifikasi Health Certificate resmi BKIPM KKP RI.`);
     setFormCoverImage('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80');
+    setFormStoragePath('');
     setFormCategory('ekspor-pasar');
     setFormAuthorName('Tim Redaksi Dried Seafood Global');
     setFormAuthorRole('Fisheries & Export Intelligence');
@@ -118,20 +121,21 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
 
   const openEditModal = (post: BlogPost) => {
     setEditingPost(post);
-    setFormTitle(post.title);
-    setFormSlug(post.slug || generateSlug(post.title));
-    setFormExcerpt(post.excerpt);
-    setFormContent(post.content);
-    setFormCoverImage(post.coverImage);
+    setFormTitle(post.title || '');
+    setFormSlug(post.slug || generateSlug(post.title || ''));
+    setFormExcerpt(post.excerpt || '');
+    setFormContent(post.content || '');
+    setFormCoverImage(post.coverImage || '');
+    setFormStoragePath('');
     setFormCategory(normalizeBlogCategory(post.category).slug || 'ekspor-pasar');
-    setFormAuthorName(post.author.name);
-    setFormAuthorRole(post.author.role);
-    setFormTags(post.tags.join(', '));
-    setFormReadTime(post.readTime);
+    setFormAuthorName(post.author?.name || 'Tim Riset Dried Seafood Global');
+    setFormAuthorRole(post.author?.role || 'Fisheries Intelligence');
+    setFormTags(Array.isArray(post.tags) ? post.tags.join(', ') : '');
+    setFormReadTime(post.readTime || '5 menit baca');
     setFormStatus(post.status || 'published');
     setFormFeatured(Boolean(post.featured));
-    setFormMetaTitle(post.metaTitle || post.title);
-    setFormMetaDescription(post.metaDescription || post.excerpt);
+    setFormMetaTitle(post.metaTitle || post.title || '');
+    setFormMetaDescription(post.metaDescription || post.excerpt || '');
     setErrorMsg(null);
     setActiveViewMode('write');
     setIsModalOpen(true);
@@ -159,25 +163,26 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
     }
 
     setUploadingImage(true);
+    setErrorMsg(null);
     const reader = new FileReader();
     reader.onload = async (event) => {
       const dataUrl = event.target?.result as string;
       try {
-        const response = await fetch('/api/admin/upload', {
+        const response = await adminFetch('/api/admin/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ dataUrl, filename: file.name })
+          body: JSON.stringify({ dataUrl, filename: file.name, folder: 'articles' })
         });
-        const data = await response.json();
-        if (data.success) {
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.success) {
           setFormCoverImage(data.url);
-          setSuccessMsg('Cover artikel berhasil diunggah!');
+          setFormStoragePath(data.storagePath || '');
+          setSuccessMsg('Cover artikel berhasil diunggah ke Supabase Storage!');
           setTimeout(() => setSuccessMsg(null), 3000);
         } else {
           setErrorMsg(data.error || 'Gagal memproses gambar.');
         }
-      } catch (err) {
+      } catch {
         setErrorMsg('Gagal mengunggah cover ke server.');
       } finally {
         setUploadingImage(false);
@@ -196,7 +201,7 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
     setErrorMsg(null);
 
     try {
-      const response = await fetch('/api/ai/assistant', {
+      const response = await adminFetch('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -206,20 +211,22 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
         })
       });
 
-      const data = await response.json();
-      if (data.success && data.result) {
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success && data.result) {
         const res = data.result;
         if (res.title) setFormTitle(res.title);
         if (res.title) setFormSlug(generateSlug(res.title));
         if (res.excerpt) setFormExcerpt(res.excerpt);
         if (res.content) setFormContent(res.content);
-        if (res.category) setFormCategory(res.category);
+        if (res.category) setFormCategory(normalizeBlogCategory(res.category).slug || res.category);
         if (res.tags && Array.isArray(res.tags)) setFormTags(res.tags.join(', '));
         if (res.readTime) setFormReadTime(res.readTime);
         setSuccessMsg('Konten artikel & wawasan berhasil digenerate oleh Gemini AI!');
         setTimeout(() => setSuccessMsg(null), 4000);
+      } else {
+        setErrorMsg(data.error || 'Gagal menghasilkan draft artikel dari asisten AI.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Gagal memanggil asisten AI.');
     } finally {
       setGeneratingAi(false);
@@ -243,6 +250,7 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
       excerpt: formExcerpt.trim() || formContent.substring(0, 160) + '...',
       content: formContent.trim(),
       coverImage: formCoverImage.trim() || 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80',
+      storagePath: formStoragePath.trim() || undefined,
       category: formCategory,
       author: {
         name: formAuthorName.trim() || 'Tim Riset Dried Seafood Global',
@@ -260,34 +268,32 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
     try {
       let response;
       if (editingPost) {
-        response = await fetch(`/api/admin/articles/${editingPost.id}`, {
+        response = await adminFetch(`/api/admin/articles/${editingPost.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify(payload)
         });
       } else {
-        response = await fetch('/api/admin/articles', {
+        response = await adminFetch('/api/admin/articles', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify(payload)
         });
       }
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        setErrorMsg(data.error || 'Gagal menyimpan artikel.');
+        setErrorMsg(data.error || 'Gagal menyimpan artikel ke Supabase.');
         setSaving(false);
         return;
       }
 
-      setSuccessMsg(editingPost ? 'Artikel berhasil diperbarui!' : 'Artikel baru berhasil diterbitkan!');
+      setSuccessMsg(editingPost ? 'Artikel berhasil diperbarui di Supabase!' : 'Artikel baru berhasil diterbitkan ke Supabase!');
       setIsModalOpen(false);
       onRefresh();
       setTimeout(() => setSuccessMsg(null), 3000);
-    } catch (err) {
+    } catch {
       setErrorMsg('Terjadi kesalahan jaringan saat menyimpan artikel.');
     } finally {
       setSaving(false);
@@ -296,20 +302,19 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(`/api/admin/articles/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+      const response = await adminFetch(`/api/admin/articles/${id}`, {
+        method: 'DELETE'
       });
-      const data = await response.json();
-      if (data.success) {
-        setSuccessMsg('Artikel berhasil dihapus.');
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSuccessMsg('Artikel berhasil dihapus dari Supabase.');
         setDeleteConfirmId(null);
         onRefresh();
         setTimeout(() => setSuccessMsg(null), 3000);
       } else {
         setErrorMsg(data.error || 'Gagal menghapus artikel.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Gagal menghapus artikel.');
     }
   };
@@ -447,7 +452,7 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
                         {normalizeBlogCategory(post.category).label}
                       </div>
                       <div className="flex flex-wrap gap-1">
-                        {post.tags.slice(0, 2).map((t, idx) => (
+                        {(Array.isArray(post.tags) ? post.tags : []).slice(0, 2).map((t, idx) => (
                           <span key={idx} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
                             #{t}
                           </span>
@@ -457,8 +462,8 @@ Dalam lanskap perdagangan hasil laut internasional, sertifikasi higienis dan kon
 
                     {/* Author */}
                     <td className="py-3.5 px-4">
-                      <div className="text-slate-200 font-medium text-[11px]">{post.author.name}</div>
-                      <div className="text-slate-500 text-[10px]">{post.author.role}</div>
+                      <div className="text-slate-200 font-medium text-[11px]">{post.author?.name || 'Tim Redaksi'}</div>
+                      <div className="text-slate-500 text-[10px]">{post.author?.role || 'Export Intelligence'}</div>
                     </td>
 
                     {/* Status */}
