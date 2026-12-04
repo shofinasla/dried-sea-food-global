@@ -1,19 +1,11 @@
 import { useState } from 'react';
 import { 
   Package, 
-  Layers, 
   CheckCircle2, 
-  Award, 
-  Globe2, 
-  ExternalLink, 
-  FileText, 
   ArrowRight, 
   Sparkles,
   Search,
   Eye,
-  X,
-  Send,
-  ShieldCheck,
   Download
 } from 'lucide-react';
 import { ExportCommodity } from '../types';
@@ -25,6 +17,7 @@ import { trackMetaEvent } from '../utils/analytics';
 interface ExportCommoditiesProps {
   products: ExportCommodity[];
   onSelectCommodityForQuote: (commodityName: string) => void;
+  onSelectProduct?: (product: ExportCommodity) => void;
   onOpenCatalogModal: () => void;
   onNavigateProducts?: () => void;
 }
@@ -32,14 +25,13 @@ interface ExportCommoditiesProps {
 export default function ExportCommodities({ 
   products,
   onSelectCommodityForQuote,
+  onSelectProduct,
   onOpenCatalogModal,
   onNavigateProducts
 }: ExportCommoditiesProps) {
   const { t, currentLang } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeModalCommodity, setActiveModalCommodity] = useState<ExportCommodity | null>(null);
-  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
 
   const localizedProducts = products.map(item => getLocalizedCommodity(item, currentLang));
 
@@ -97,8 +89,6 @@ export default function ExportCommodities({
   };
 
   const openCommodityDetail = (commodity: ExportCommodity) => {
-    setActiveModalCommodity(commodity);
-    setActiveImageIndex(0);
     trackMetaEvent('ViewContent', {
       content_name: commodity.name,
       content_category: commodity.category,
@@ -107,6 +97,11 @@ export default function ExportCommodities({
       value: commodity.priceUSDPerKg || commodity.price || 0,
       currency: 'USD'
     });
+    if (onSelectProduct) {
+      onSelectProduct(commodity);
+    } else if (onNavigateProducts) {
+      onNavigateProducts();
+    }
   };
 
   return (
@@ -189,7 +184,10 @@ export default function ExportCommodities({
               >
                 <div>
                   {/* Photo with badges and zoom overlay */}
-                  <div className="relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-slate-100">
+                  <div
+                    onClick={() => openCommodityDetail(item)}
+                    className="relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-slate-100 cursor-pointer"
+                  >
                     <img
                       src={item.imageUrl}
                       alt={item.name}
@@ -219,9 +217,14 @@ export default function ExportCommodities({
 
                     {/* Quick View Button on Image */}
                     <button
-                      onClick={() => openCommodityDetail(item)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openCommodityDetail(item);
+                      }}
                       className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-white/95 hover:bg-[#009bb3] text-slate-800 hover:text-white transition-colors shadow-xs flex items-center justify-center cursor-pointer"
-                      title={uiTexts.viewSpecs}
+                      title={uiTexts.viewDetails}
+                      aria-label={uiTexts.viewDetails}
                     >
                       <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </button>
@@ -229,7 +232,10 @@ export default function ExportCommodities({
 
                   {/* Content Details */}
                   <div className="p-2.5 sm:p-6">
-                    <h3 className="text-xs sm:text-base md:text-lg font-bold sm:font-black text-slate-950 group-hover:text-[#009bb3] transition-colors line-clamp-1 sm:line-clamp-2 leading-tight sm:leading-snug">
+                    <h3
+                      onClick={() => openCommodityDetail(item)}
+                      className="text-xs sm:text-base md:text-lg font-bold sm:font-black text-slate-950 group-hover:text-[#009bb3] transition-colors line-clamp-1 sm:line-clamp-2 leading-tight sm:leading-snug cursor-pointer"
+                    >
                       {item.name}
                     </h3>
                     <p className="text-[10px] sm:text-xs text-[#519992] font-bold mt-0.5 mb-1.5 sm:mb-3 line-clamp-1">
@@ -353,198 +359,6 @@ export default function ExportCommodities({
         )}
 
       </div>
-
-      {/* Detail Modal with High-Res Photo Gallery & Technical Spec Sheet */}
-      {activeModalCommodity && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative text-slate-800">
-            
-            {/* Close Button */}
-            <button
-              onClick={() => setActiveModalCommodity(null)}
-              className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-950 transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2">
-              
-              {/* Left Column: Visual Gallery Carousel */}
-              <div className="p-6 sm:p-8 bg-slate-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200">
-                <div>
-                  <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200 mb-4 border border-slate-200">
-                    {(() => {
-                      const modalGallery =
-                        activeModalCommodity.galleryImages && activeModalCommodity.galleryImages.length > 0
-                          ? activeModalCommodity.galleryImages
-                          : [activeModalCommodity.imageUrl || '/images/products/exp-teri-nasi-1.png'];
-                      return (
-                        <>
-                          <img
-                            src={modalGallery[activeImageIndex] || modalGallery[0]}
-                            alt={activeModalCommodity.name}
-                            className="w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                          <div className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[11px] font-mono text-white">
-                            {uiTexts.photoCount(activeImageIndex + 1, modalGallery.length)}
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Thumbnail Row */}
-                  <div className="flex items-center gap-2">
-                    {(activeModalCommodity.galleryImages && activeModalCommodity.galleryImages.length > 0
-                      ? activeModalCommodity.galleryImages
-                      : [activeModalCommodity.imageUrl || '/images/products/exp-teri-nasi-1.png']
-                    ).map((img, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setActiveImageIndex(idx)}
-                        className={`relative w-20 h-14 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                          activeImageIndex === idx ? 'border-[#009bb3] scale-105 shadow-md' : 'border-slate-300 opacity-60 hover:opacity-100'
-                        }`}
-                      >
-                        <img src={img} alt="Thumbnail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Country Trade Highlights */}
-                <div className="mt-6 pt-4 border-t border-slate-200 text-xs">
-                  <span className="text-slate-500 block mb-2 font-extrabold uppercase tracking-wider text-[10px]">
-                    {uiTexts.destinations}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(activeModalCommodity.keyMarkets || []).map((market, idx) => (
-                      <span key={idx} className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs flex items-center gap-1 shadow-xs">
-                        <Globe2 className="w-3 h-3 text-[#009bb3]" />
-                        <span>{market}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Complete Technical Specifications & IncoTerms */}
-              <div className="p-6 sm:p-8 flex flex-col justify-between space-y-6">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold">
-                      HS Code: {activeModalCommodity.hsCode}
-                    </span>
-                    <span className="text-xs text-slate-500 font-medium">
-                      {uiTexts.category} {getCategoryLabel('product', activeModalCommodity.category, currentLang)}
-                    </span>
-                  </div>
-
-                  <h3 className="text-2xl font-black text-slate-950 mb-1">
-                    {activeModalCommodity.name}
-                  </h3>
-                  <p className="text-xs text-[#519992] font-bold mb-4">
-                    {activeModalCommodity.indonesianName}
-                  </p>
-
-                  <p className="text-xs text-slate-600 leading-relaxed mb-6">
-                    {activeModalCommodity.description}
-                  </p>
-
-                  {/* Detailed Spec Sheet Table */}
-                  <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider mb-2.5">
-                    {uiTexts.specSheet}
-                  </h4>
-                  <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
-                    <div className="grid grid-cols-3 py-1 border-b border-slate-200">
-                      <span className="text-slate-500">{uiTexts.origin}</span>
-                      <span className="col-span-2 text-slate-900 font-semibold">{activeModalCommodity.origin}</span>
-                    </div>
-                    <div className="grid grid-cols-3 py-1 border-b border-slate-200">
-                      <span className="text-slate-500">{uiTexts.grade}</span>
-                      <span className="col-span-2 text-[#009bb3] font-black">{activeModalCommodity.specification?.grade || 'Export Grade A'}</span>
-                    </div>
-                    {activeModalCommodity.specification?.moisture && (
-                      <div className="grid grid-cols-3 py-1 border-b border-slate-200">
-                        <span className="text-slate-500">{uiTexts.moisture}</span>
-                        <span className="col-span-2 text-slate-800">{activeModalCommodity.specification.moisture}</span>
-                      </div>
-                    )}
-                    <div className="grid grid-cols-3 py-1 border-b border-slate-200">
-                      <span className="text-slate-500">{uiTexts.packaging}</span>
-                      <span className="col-span-2 text-slate-800">{activeModalCommodity.specification?.packaging || activeModalCommodity.packaging || 'Master Carton 10 Kg'}</span>
-                    </div>
-                    <div className="grid grid-cols-3 py-1 border-b border-slate-200">
-                      <span className="text-slate-500">{uiTexts.moq}</span>
-                      <span className="col-span-2 text-[#519992] font-black">{activeModalCommodity.specification?.moq || (activeModalCommodity.moqKg ? `${activeModalCommodity.moqKg} Kg` : '500 Kg')}</span>
-                    </div>
-                    <div className="grid grid-cols-3 py-1 border-b border-slate-200">
-                      <span className="text-slate-500">{uiTexts.supplyCapacity}</span>
-                      <span className="col-span-2 text-slate-800">{activeModalCommodity.supplyCapacity || '25 MT / Month'}</span>
-                    </div>
-                    {activeModalCommodity.specification?.colorTexture && (
-                      <div className="grid grid-cols-3 py-1">
-                        <span className="text-slate-500">{uiTexts.characteristics}</span>
-                        <span className="col-span-2 text-slate-700">{activeModalCommodity.specification.colorTexture}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Certifications Row */}
-                  <div className="mt-4 space-y-1.5">
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wider font-extrabold block">
-                      {uiTexts.certifications}
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {(activeModalCommodity.certifications || []).map((c, i) => (
-                        <span key={i} className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#009bb3]" />
-                          <span>{c}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Modal CTA Buttons */}
-                <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row gap-3">
-                  <button
-                    onClick={() => {
-                      if (activeModalCommodity) {
-                        trackMetaEvent('InitiateCheckout', {
-                          content_name: activeModalCommodity.name,
-                          content_category: activeModalCommodity.category,
-                          content_ids: [activeModalCommodity.id],
-                          content_type: 'product',
-                          value: activeModalCommodity.priceUSDPerKg || activeModalCommodity.price || 0,
-                          currency: 'USD'
-                        });
-                        onSelectCommodityForQuote(activeModalCommodity.name);
-                      }
-                      setActiveModalCommodity(null);
-                    }}
-                    className="flex-1 py-3 px-5 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] hover:opacity-95 text-white font-extrabold text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 cursor-pointer"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>{uiTexts.modalRfq}</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveModalCommodity(null)}
-                    className="py-3 px-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    {uiTexts.close}
-                  </button>
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-        </div>
-      )}
-
     </section>
   );
 }

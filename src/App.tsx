@@ -198,8 +198,10 @@ export default function App() {
   // Find targeted product for ProductDetailPage (strict match, never silently fall back to wrong product)
   let selectedProduct: ExportCommodity | undefined;
   if (isProductDetail) {
-    const slugOrId = decodeURIComponent(subPath.replace('/products/', '').trim());
-    selectedProduct = products.find((p) => p.slug === slugOrId || p.id === slugOrId);
+    const slugOrId = decodeURIComponent(subPath.replace('/products/', '').trim()).toLowerCase();
+    selectedProduct = products.find(
+      (p) => (p.slug || '').toLowerCase() === slugOrId || (p.id || '').toLowerCase() === slugOrId
+    );
   }
 
   // Find targeted article for ArticleDetailPage (strict match)
@@ -207,8 +209,10 @@ export default function App() {
   if (isArticleDetail) {
     const artIdOrSlug = decodeURIComponent(
       subPath.replace('/insights/', '').replace('/blog/', '').trim()
+    ).toLowerCase();
+    selectedArticle = blogPosts.find(
+      (b) => (b.slug || '').toLowerCase() === artIdOrSlug || (b.id || '').toLowerCase() === artIdOrSlug
     );
-    selectedArticle = blogPosts.find((b) => b.slug === artIdOrSlug || b.id === artIdOrSlug);
   }
 
   const is404 =
@@ -612,6 +616,7 @@ export default function App() {
             <ExportCommodities
               products={products}
               onSelectCommodityForQuote={handleSelectCommodityForQuote}
+              onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
               onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
               onNavigateProducts={() => navigateTo(currentLangPrefix ? `${currentLangPrefix}/products` : '/products')}
             />
@@ -639,14 +644,14 @@ export default function App() {
         {isProducts && (
           <ProductsPage
             products={products}
-            onSelectProduct={(p) => navigateTo(`/products/${p.slug || p.id}`)}
+            onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
             onRequestQuote={handleSelectCommodityForQuote}
             onRequestSample={(p) => {
               setActiveQuoteCommodity(p.name);
-              navigateTo('/buyer-inquiry');
+              navigateTo(`${currentLangPrefix}/buyer-inquiry`);
             }}
             onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
@@ -654,14 +659,14 @@ export default function App() {
           <ProductDetailPage
             product={selectedProduct}
             allProducts={products}
-            onSelectProduct={(p) => navigateTo(`/products/${p.slug || p.id}`)}
+            onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
             onRequestQuote={handleSelectCommodityForQuote}
             onRequestSample={(prodName) => {
               setActiveQuoteCommodity(prodName);
-              navigateTo('/buyer-inquiry');
+              navigateTo(`${currentLangPrefix}/buyer-inquiry`);
             }}
-            onNavigateProducts={() => navigateTo('/products')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateProducts={() => navigateTo(currentLangPrefix ? `${currentLangPrefix}/products` : '/products')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
