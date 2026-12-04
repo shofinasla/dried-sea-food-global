@@ -19,77 +19,11 @@ import { useTranslation } from '../i18n/LanguageContext';
 import { getLocalizedWorkflowStep } from '../utils/localizedData';
 
 export default function ExportProcessWorkflow() {
-  const { currentLang } = useTranslation();
+  const { currentLang, ui } = useTranslation();
   const [activeStepIndex, setActiveStepIndex] = useState(0);
 
   const localizedSteps = EXPORT_WORKFLOW_STEPS.map(step => getLocalizedWorkflowStep(step, currentLang));
-
-  const getWorkflowTexts = () => {
-    switch (currentLang) {
-      case 'zh':
-        return {
-          badge: 'SOP 标准化出口作业流程',
-          title: '严苛遵照国际标准的端到端出口流程',
-          subtitle: '确保产品质量安全、印尼BKIPM水产检疫证书、准时船期舱位排期，以及从印尼装运港至海外仓库的完整冷链追踪。',
-          stepLabel: '阶段',
-          stepOf: '第 {current} 步，共 {total} 步',
-          docLabel: '法定报关与合规单证：',
-          qcLabel: '品控执行标准与SOP操作：',
-          prevBtn: '← 上一阶段',
-          nextBtn: '下一阶段'
-        };
-      case 'ja':
-        return {
-          badge: '輸出標準作業手順 (SOP)',
-          title: '国際基準に準拠した5段階の輸出ワークフロー',
-          subtitle: '厳格な品質管理、インドネシア検疫機関(BKIPM)証明書発行、コンテナ船積スケジュールの遵守、温度管理コールドチェーンを徹底。',
-          stepLabel: 'ステップ',
-          stepOf: 'ステップ {current} / 全{total}ステップ',
-          docLabel: '法定通関書類 & 監査証明：',
-          qcLabel: '品質管理実行基準 & SOP：',
-          prevBtn: '← 前のステップ',
-          nextBtn: '次のステップ'
-        };
-      case 'ar':
-        return {
-          badge: 'إجراءات التشغيل القياسية للتصدير (SOP)',
-          title: 'مسار تصدير معتمد وفق أعلى المعايير الدولية',
-          subtitle: 'ضمان سلامة الجودة، شهادات الحجر الصحي BKIPM، دقة مواعيد الشحن بالحاويات، وتتبع سلسلة التبريد حتى وجهة الوصول.',
-          stepLabel: 'مرحلة',
-          stepOf: 'الخطوة {current} من {total}',
-          docLabel: 'الوثائق القانونية والمطابقة:',
-          qcLabel: 'معايير فحص ومراقبة الجودة:',
-          prevBtn: '← الخطوة السابقة',
-          nextBtn: 'الخطوة التالية'
-        };
-      case 'id':
-        return {
-          badge: 'SOP & ALUR KERJA PERDAGANGAN',
-          title: 'Alur Proses Perdagangan Berstandar Internasional',
-          subtitle: 'Menjamin keamanan mutu produk, sertifikasi karantina ikan BKIPM, ketepatan jadwal kontainer, dan pelaporan rantai dingin dari pelabuhan muat Indonesia hingga tiba di gudang tujuan.',
-          stepLabel: 'TAHAP',
-          stepOf: 'Langkah {current} dari {total}',
-          docLabel: 'Dokumen Legalitas & Audit:',
-          qcLabel: 'Standar Eksekusi & Quality Control:',
-          prevBtn: '← Tahap Sebelumnya',
-          nextBtn: 'Tahap Berikutnya'
-        };
-      default:
-        return {
-          badge: 'SOP & TRADE WORKFLOW',
-          title: 'Structured Trade Process Adhering to Global Standards',
-          subtitle: 'Guaranteeing commodity food safety, Indonesian BKIPM quarantine certifications, on-time container loading, and cold chain reporting from Indonesian origin ports to overseas destination warehouses.',
-          stepLabel: 'PHASE',
-          stepOf: 'Step {current} of {total}',
-          docLabel: 'Regulatory Documents & Manifest:',
-          qcLabel: 'Quality Control Standards & Actions:',
-          prevBtn: '← Previous Step',
-          nextBtn: 'Next Step'
-        };
-    }
-  };
-
-  const texts = getWorkflowTexts();
+  const texts = ui.workflow;
 
   return (
     <section id="alur-ekspor" className="py-8 sm:py-12 bg-slate-50 relative border-t border-b border-slate-200 overflow-hidden">
@@ -118,7 +52,7 @@ export default function ExportProcessWorkflow() {
             <button
               key={step.stepNumber}
               onClick={() => setActiveStepIndex(idx)}
-              className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden cursor-pointer ${
+              className={`p-4 rounded-2xl border text-left rtl:text-right transition-all relative overflow-hidden cursor-pointer ${
                 activeStepIndex === idx
                   ? 'bg-white border-2 border-[#009bb3] shadow-md -translate-y-1'
                   : 'bg-white/80 border-slate-200 hover:border-slate-300 hover:bg-white'
@@ -192,7 +126,7 @@ export default function ExportProcessWorkflow() {
                       <BadgeCheck className="w-4 h-4 text-[#009bb3]" />
                       <span>{texts.qcLabel}</span>
                     </span>
-                    <p className="text-xs text-slate-600 leading-normal pl-5">
+                    <p className="text-xs text-slate-600 leading-normal pl-5 rtl:pl-0 rtl:pr-5">
                       {currentStep.keyAction}
                     </p>
                   </div>
@@ -217,7 +151,7 @@ export default function ExportProcessWorkflow() {
                       className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] hover:opacity-95 disabled:opacity-30 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-teal-500/20 cursor-pointer"
                     >
                       <span>{texts.nextBtn}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                     </button>
                   </div>
 

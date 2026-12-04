@@ -24,11 +24,11 @@ interface ExportCatalogModalProps {
 
 export default function ExportCatalogModal({
   isOpen,
-  products,
+  products: _products,
   onClose,
-  onSelectCommodityForQuote
+  onSelectCommodityForQuote: _onSelectCommodityForQuote
 }: ExportCatalogModalProps) {
-  const { t, currentLang } = useTranslation();
+  const { ui } = useTranslation();
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -104,9 +104,6 @@ export default function ExportCatalogModal({
     window.open('/catalog.pdf', '_blank', 'noopener,noreferrer');
   };
 
-  const isIndonesian = currentLang === 'id';
-  const isArabic = currentLang === 'ar';
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-fadeIn">
       <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 relative text-slate-800">
@@ -125,12 +122,12 @@ export default function ExportCatalogModal({
             <BookOpen className="w-6 h-6 text-[#009bb3]" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-lg font-black text-slate-900">
-                {isIndonesian ? 'E-Katalog Produk Ekspor Resmi DSG (PDF)' : isArabic ? 'كتالوج المنتجات التصديرية الرسمي (PDF)' : 'Official Export Product Catalog DSG (PDF)'}
+                {ui.modals.catalogTitle}
               </h3>
               <span className="text-[10px] font-black px-2 py-0.5 rounded bg-teal-50 text-[#009bb3] border border-teal-200">
-                EDISI TERBARU • 16 HALAMAN
+                {ui.modals.catalogBadge}
               </span>
             </div>
             <p className="text-xs text-slate-500">
@@ -146,7 +143,7 @@ export default function ExportCatalogModal({
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
             <h4 className="text-xs font-bold text-[#009bb3] uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#009bb3]" />
-              <span>{isIndonesian ? 'Daftar Komoditas & Konten Katalog Terbaru (16 Halaman):' : 'Updated 16-Page Catalog Content & Product Lineup:'}</span>
+              <span>{ui.modals.catalogUpdated}</span>
             </h4>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700">
@@ -198,12 +195,10 @@ export default function ExportCatalogModal({
             <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 text-center space-y-2 animate-fadeIn">
               <CheckCircle2 className="w-6 h-6 text-[#009bb3] mx-auto" />
               <p className="font-bold text-xs sm:text-sm">
-                {isIndonesian ? 'File PDF E-Katalog Resmi (16 Halaman) Berhasil Diunduh!' : 'Official 16-Page PDF Product Catalog Downloaded Successfully!'}
+                {ui.modals.catalogDownloadedTitle}
               </p>
               <p className="text-[11px] text-slate-600">
-                {isIndonesian 
-                  ? 'File PDF 16 halaman memuat spesifikasi lengkap kadar air, kadar garam, portofolio ekspor kontainer, dokumen karantina perikanan, dan rincian kontak dagang.' 
-                  : 'The 16-page PDF document includes technical specifications, container logistics, compliance certificates, and commercial terms.'}
+                {ui.modals.catalogDownloadedDesc}
               </p>
               <div className="pt-2">
                 <button
@@ -212,7 +207,7 @@ export default function ExportCatalogModal({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-teal-300 text-[#009bb3] hover:bg-teal-50 text-xs font-bold transition-all shadow-2xs cursor-pointer"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  <span>{isIndonesian ? 'Buka / Baca Langsung di Browser' : 'Open / View in Browser'}</span>
+                  <span>{ui.modals.openBrowser}</span>
                 </button>
               </div>
             </div>
@@ -224,10 +219,10 @@ export default function ExportCatalogModal({
                 </div>
                 <div>
                   <span className="font-bold text-slate-900 block text-xs sm:text-sm">
-                    {isIndonesian ? 'Unduh E-Katalog Produk Resmi DSG (PDF)' : 'Download Official DSG Product Catalog (PDF)'}
+                    {ui.modals.downloadHeading}
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    Format: PDF Resmi 16 Halaman • Ukuran: ~3.1 MB • Resolusi Tinggi
+                    {ui.modals.downloadFormat}
                   </span>
                 </div>
               </div>
@@ -237,10 +232,10 @@ export default function ExportCatalogModal({
                   type="button"
                   onClick={handlePreviewCatalog}
                   className="px-4 py-3 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer active:scale-95"
-                  title="Lihat katalog di tab baru"
+                  title={ui.modals.previewPdf}
                 >
                   <Eye className="w-4 h-4 text-slate-600" />
-                  <span>{isIndonesian ? 'Lihat PDF' : 'Preview'}</span>
+                  <span>{ui.modals.previewPdf}</span>
                 </button>
 
                 <button
@@ -251,7 +246,7 @@ export default function ExportCatalogModal({
                   className="px-6 py-3 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] hover:opacity-95 text-white font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 active:scale-95"
                 >
                   <Download className="w-4 h-4" />
-                  <span>{downloading ? (isIndonesian ? 'Menyiapkan PDF...' : 'Preparing PDF...') : (isIndonesian ? 'Download E-Katalog' : 'Download Catalog')}</span>
+                  <span>{downloading ? ui.modals.preparingPdf : ui.modals.downloadCatalog}</span>
                 </button>
               </div>
             </div>
@@ -260,11 +255,7 @@ export default function ExportCatalogModal({
           {/* Security and Legal Notice */}
           <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
             <ShieldCheck className="w-4 h-4 text-[#009bb3] shrink-0" />
-            <span>
-              {isIndonesian
-                ? 'Dokumen resmi terverifikasi: NIB 1408230135849 • P-IRT 5023315010556-31 • Health Certificate, CO, COA & HACCP Compliant'
-                : 'Official verified trade document: NIB 1408230135849 • P-IRT 5023315010556-31 • Health Certificate, CO, COA & HACCP Compliant'}
-            </span>
+            <span>{ui.modals.verifiedNotice}</span>
           </div>
 
         </div>
@@ -277,7 +268,7 @@ export default function ExportCatalogModal({
             id="btn-close-catalog-footer"
             className="px-5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
           >
-            {isIndonesian ? 'Tutup' : 'Close'}
+            {ui.common.close}
           </button>
         </div>
 

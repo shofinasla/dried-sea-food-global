@@ -3,130 +3,27 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 
-  <!-- ============================================== -->
-  <!-- HOMEPAGE - Primary English (Global / x-default) -->
-  <!-- ============================================== -->
   <url>
     <loc>https://www.driedseafoodglobal.com/</loc>
-    <lastmod>2026-03-13</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/" />
     <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://www.driedseafoodglobal.com/zh/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://www.driedseafoodglobal.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://www.driedseafoodglobal.com/ko/" />
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.driedseafoodglobal.com/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.driedseafoodglobal.com/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.driedseafoodglobal.com/de/" />
+    <xhtml:link rel="alternate" hreflang="vi" href="https://www.driedseafoodglobal.com/vi/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://www.driedseafoodglobal.com/ru/" />
     <image:image>
       <image:loc>https://www.driedseafoodglobal.com/images/hero/tempat-penjemuran-ikan.png</image:loc>
       <image:title>Indonesian Certified Dried Seafood Export Facility</image:title>
     </image:image>
-  </url>
-
-  <!-- ============================================== -->
-  <!-- HOMEPAGE - Bahasa Indonesia (Domestik / Produsen) -->
-  <!-- ============================================== -->
-  <url>
-    <loc>https://www.driedseafoodglobal.com/id/</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/" />
-    <image:image>
-      <image:loc>https://www.driedseafoodglobal.com/images/hero/tempat-penjemuran-ikan.png</image:loc>
-      <image:title>Fasilitas Penjemuran dan Pengolahan Ikan Asin Indonesia</image:title>
-    </image:image>
-  </url>
-
-  <!-- ============================================== -->
-  <!-- HOMEPAGE - العربية (Middle East & GCC Markets) -->
-  <!-- ============================================== -->
-  <url>
-    <loc>https://www.driedseafoodglobal.com/ar/</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/" />
-    <image:image>
-      <image:loc>https://www.driedseafoodglobal.com/images/hero/tempat-penjemuran-ikan.png</image:loc>
-      <image:title>منشأة تصدير الأسماك والمأكولات البحرية المجففة الإندونيسية</image:title>
-    </image:image>
-  </url>
-
-  <!-- ============================================== -->
-  <!-- CORPORATE PROFILE PAGES (PT Samdura Bara Persada) -->
-  <!-- ============================================== -->
-  <url>
-    <loc>https://www.driedseafoodglobal.com/company</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/company" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/company" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/company" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/company" />
-  </url>
-
-  <url>
-    <loc>https://www.driedseafoodglobal.com/id/company</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/company" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/company" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/company" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/company" />
-  </url>
-
-  <url>
-    <loc>https://www.driedseafoodglobal.com/ar/company</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/company" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/company" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/company" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/company" />
-  </url>
-
-  <!-- ============================================== -->
-  <!-- STRATEGIC PARTNERS PAGES                       -->
-  <!-- ============================================== -->
-  <url>
-    <loc>https://www.driedseafoodglobal.com/partners</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/partners" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/partners" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/partners" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/partners" />
-  </url>
-
-  <url>
-    <loc>https://www.driedseafoodglobal.com/id/partners</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/partners" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/partners" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/partners" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/partners" />
-  </url>
-
-  <url>
-    <loc>https://www.driedseafoodglobal.com/ar/partners</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/partners" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/partners" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/partners" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/partners" />
   </url>
 
 </urlset>

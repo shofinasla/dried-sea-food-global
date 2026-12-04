@@ -1,5 +1,6 @@
-import { ShieldCheck, Lock, CheckCircle2, X, KeyRound, Server, FileCheck2, Globe2 } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, X } from 'lucide-react';
 import { SSL_CERTIFICATE_INFO, COMPANY_PROFILE } from '../data/initialData';
+import { useTranslation } from '../i18n/LanguageContext';
 
 interface SSLSecurityModalProps {
   isOpen: boolean;
@@ -7,6 +8,7 @@ interface SSLSecurityModalProps {
 }
 
 export default function SSLSecurityModal({ isOpen, onClose }: SSLSecurityModalProps) {
+  const { ui } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -26,14 +28,14 @@ export default function SSLSecurityModal({ isOpen, onClose }: SSLSecurityModalPr
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-base sm:text-lg font-black text-slate-900">
-                Sertifikat Keamanan SSL / TLS 1.3
+                {ui.modals.sslTitle}
               </h3>
               <span className="text-[10px] font-black px-2 py-0.5 rounded bg-teal-50 text-[#009bb3] border border-teal-200">
                 GRADE A+
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Validasi Identitas Perusahaan Extended Validation (EV)
+              {ui.modals.sslSubtitle}
             </p>
           </div>
         </div>
@@ -41,48 +43,38 @@ export default function SSLSecurityModal({ isOpen, onClose }: SSLSecurityModalPr
         <div className="space-y-4">
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5 text-xs font-mono">
             <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5">
-              <span className="text-slate-500">Penerbit Resmi (Issuer):</span>
+              <span className="text-slate-500">{ui.modals.issuer}</span>
               <span className="text-[#009bb3] font-bold">{SSL_CERTIFICATE_INFO.issuer}</span>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5">
-              <span className="text-slate-500">Tingkat Enkripsi:</span>
+              <span className="text-slate-500">{ui.modals.encryption}</span>
               <span className="text-slate-900 font-bold">{SSL_CERTIFICATE_INFO.encryptionLevel}</span>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5">
-              <span className="text-slate-500">Protokol Cipher:</span>
+              <span className="text-slate-500">{ui.modals.cipher}</span>
               <span className="text-slate-900 font-bold break-all">{SSL_CERTIFICATE_INFO.protocol} ({SSL_CERTIFICATE_INFO.cipherSuite})</span>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5">
-              <span className="text-slate-500">Masa Berlaku Sertifikat:</span>
+              <span className="text-slate-500">{ui.modals.validUntil}</span>
               <span className="text-slate-700">{SSL_CERTIFICATE_INFO.validUntil}</span>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5">
-              <span className="text-slate-500">Subject / Organization:</span>
+              <span className="text-slate-500">{ui.modals.org}</span>
               <span className="text-slate-700">{COMPANY_PROFILE.legalName}</span>
             </div>
           </div>
 
           <div className="space-y-2 text-xs text-slate-600">
             <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">
-              Proteksi Data Klien yang Dijamin:
+              {ui.modals.protectionsTitle}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
-                <span className="text-slate-700">Enkripsi Formulir RFQ & Dokumen Ekspor-Impor</span>
-              </div>
-              <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
-                <span className="text-slate-700">Perlindungan Anti-Man-In-The-Middle (HSTS)</span>
-              </div>
-              <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
-                <span className="text-slate-700">Kepatuhan Penuh UU PDP No. 27 Tahun 2022</span>
-              </div>
-              <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
-                <span className="text-slate-700">Audit Berkala Standar Keamanan ISO 27001</span>
-              </div>
+              {ui.modals.protections.map((item, idx) => (
+                <div key={idx} className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <CheckCircle2 className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
+                  <span className="text-slate-700">{item}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -92,7 +84,7 @@ export default function SSLSecurityModal({ isOpen, onClose }: SSLSecurityModalPr
             onClick={onClose}
             className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white font-bold text-xs cursor-pointer shadow-xs"
           >
-            Tutup & Verifikasi Aman
+            {ui.modals.sslClose}
           </button>
         </div>
       </div>

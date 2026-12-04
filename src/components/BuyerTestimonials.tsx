@@ -16,59 +16,15 @@ import { useTranslation } from '../i18n/LanguageContext';
 import { getLocalizedTestimonial } from '../utils/localizedData';
 
 export default function BuyerTestimonials() {
-  const { t, currentLang } = useTranslation();
+  const { t, ui, currentLang } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const isIndonesian = currentLang === 'id';
-  const isArabic = currentLang === 'ar';
-
   const localizedTestimonials = BUYER_TESTIMONIALS.map(item => getLocalizedTestimonial(item, currentLang));
   const totalSlides = localizedTestimonials.length;
-
-  const getGlobalDestinations = () => {
-    if (isIndonesian) {
-      return [
-        { country: 'Amerika Serikat', flag: '🇺🇸', ports: 'Long Beach & New York', volume: '1.200+ TEUs/Thn' },
-        { country: 'Jerman & Eropa', flag: '🇩🇪', ports: 'Hamburg & Rotterdam', volume: '950+ TEUs/Thn' },
-        { country: 'Uni Emirat Arab', flag: '🇦🇪', ports: 'Jebel Ali Port (Dubai)', volume: '800+ TEUs/Thn' },
-        { country: 'Jepang & Asia Timur', flag: '🇯🇵', ports: 'Yokohama & Tokyo Port', volume: '650+ TEUs/Thn' },
-        { country: 'Australia & NZ', flag: '🇦🇺', ports: 'Sydney & Melbourne', volume: '420+ TEUs/Thn' },
-        { country: 'Prancis & Swiss', flag: '🇫🇷', ports: 'Le Havre & Marseille', volume: '380+ TEUs/Thn' }
-      ];
-    }
-    if (isArabic) {
-      return [
-        { country: 'الولايات المتحدة', flag: '🇺🇸', ports: 'لونغ بيتش ونيويورك', volume: '+1,200 حاوية/سنة' },
-        { country: 'ألمانيا وأوروبا', flag: '🇩🇪', ports: 'هامبورغ وروتردام', volume: '+950 حاوية/سنة' },
-        { country: 'الإمارات العربية المتحدة', flag: '🇦🇪', ports: 'ميناء جبل علي (دبي)', volume: '+800 حاوية/سنة' },
-        { country: 'اليابان وشرق آسيا', flag: '🇯🇵', ports: 'يوكوهاما وطوكيو', volume: '+650 حاوية/سنة' },
-        { country: 'أستراليا ونيوزيلندا', flag: '🇦🇺', ports: 'سيدني وملبورن', volume: '+420 حاوية/سنة' },
-        { country: 'فرنسا وسويسرا', flag: '🇫🇷', ports: 'لو هافر ومارسيليا', volume: '+380 حاوية/سنة' }
-      ];
-    }
-    return [
-      { country: 'United States', flag: '🇺🇸', ports: 'Long Beach & New York', volume: '1,200+ TEUs/Yr' },
-      { country: 'Germany & Europe', flag: '🇩🇪', ports: 'Hamburg & Rotterdam', volume: '950+ TEUs/Yr' },
-      { country: 'United Arab Emirates', flag: '🇦🇪', ports: 'Jebel Ali Port (Dubai)', volume: '800+ TEUs/Yr' },
-      { country: 'Japan & East Asia', flag: '🇯🇵', ports: 'Yokohama & Tokyo Port', volume: '650+ TEUs/Yr' },
-      { country: 'Australia & NZ', flag: '🇦🇺', ports: 'Sydney & Melbourne', volume: '420+ TEUs/Yr' },
-      { country: 'France & Switzerland', flag: '🇫🇷', ports: 'Le Havre & Marseille', volume: '380+ TEUs/Yr' }
-    ];
-  };
-
-  const globalDestinations = getGlobalDestinations();
-
-  const labels = {
-    verifiedBuyer: isArabic ? 'مستورد ومشتري معتمد' : isIndonesian ? 'Verified Importer / Buyer' : 'Verified Importer / Buyer',
-    commodityPurchased: isArabic ? 'السلعة المشتراة:' : isIndonesian ? 'Komoditas Dibeli:' : 'Commodity Purchased:',
-    annualVolume: isArabic ? 'حجم التعاقد الدوري:' : isIndonesian ? 'Volume Kontrak Rutin:' : 'Contracted Volume:',
-    bannerTitle: isArabic ? 'هل ترغب في أن تصبح مستورداً أو شريكاً رسمياً لنا؟' : isIndonesian ? 'Ingin Menjadi Mitra Importir atau Pembeli Resmi Kami?' : 'Become an Official Importer or Buying Partner',
-    bannerDesc: isArabic ? 'استشر فريق التجارة الدولية حول مواصفات الشحنات وعينات المختبر وخيارات الدفع عبر الاعتماد المستندي (L/C).' : isIndonesian ? 'Konsultasikan spesifikasi kargo, sampel uji laboratorium, dan skema pembayaran L/C dengan divisi perdagangan ekspor.' : 'Consult cargo specifications, laboratory test samples, and L/C payment structures directly with our export division.',
-    bannerCta: isArabic ? 'تواصل مع فريق التصدير' : isIndonesian ? 'Hubungi Tim Ekspor' : 'Contact Export Team',
-    slideAutoNote: isIndonesian ? 'Otomatis bergeser setiap 5 detik' : isArabic ? 'يتحرك تلقائياً كل 5 ثوانٍ' : 'Auto-advances every 5 seconds'
-  };
+  const globalDestinations = ui.testimonials.destinations;
+  const labels = ui.testimonials;
 
   // Next & Prev handlers
   const handleNext = () => {
@@ -121,13 +77,13 @@ export default function BuyerTestimonials() {
         <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-2.5 shadow-2xs">
             <Sparkles className="w-3.5 h-3.5 text-[#009bb3]" />
-            <span>{t.testimonials?.badge || (isArabic ? 'آراء شركائنا الموثوقين' : isIndonesian ? 'PENILAIAN & KEPERCAYAAN IMPORTIR' : 'GLOBAL PARTNERSHIPS & BUYER TRUST')}</span>
+            <span>{t.testimonials?.badge}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight leading-tight uppercase font-sans">
-            {t.testimonials?.title || (isArabic ? 'ماذا يقول المستوردون الدوليون عن جودتنا' : isIndonesian ? 'Dipercaya oleh Ratusan Importir & Distributor Pasar Global' : 'Trusted by Importers & Distributors Worldwide')}
+            {t.testimonials?.title}
           </h2>
           <p className="mt-2 text-slate-600 text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto">
-            {t.testimonials?.subtitle || (isArabic ? 'تقييمات واقعية وموثقة من مديري المشتريات ومستوردي الأغذية في الشرق الأوسط، آسيا، وأمريكا الشمالية.' : isIndonesian ? 'Penilaian bintang 5 dari para importir resmi terhadap mutu komoditas, keandalan jadwal pelayaran, serta jaminan perlindungan kontrak dagang internasional.' : '5-star reviews from verified international buyers and food distributors across North America, Asia, and the Middle East.')}
+            {t.testimonials?.subtitle}
           </p>
         </div>
 
@@ -194,7 +150,7 @@ export default function BuyerTestimonials() {
                   <span>/</span>
                   <span>0{totalSlides}</span>
                   <span className="hidden sm:inline text-[10px] text-slate-400 font-sans font-normal ml-2">
-                    ({labels.slideAutoNote})
+                    ({labels.autoAdvance})
                   </span>
                 </div>
               </div>

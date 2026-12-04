@@ -379,9 +379,14 @@ export async function getProducts(
       (item) =>
         item.name.toLowerCase().includes(q) ||
         item.indonesianName.toLowerCase().includes(q) ||
+        (item.nameAr || '').toLowerCase().includes(q) ||
+        (item.nameZh || '').toLowerCase().includes(q) ||
         (item.latinName || '').toLowerCase().includes(q) ||
         (item.origin || '').toLowerCase().includes(q) ||
-        (item.hsCode || '').toLowerCase().includes(q)
+        (item.hsCode || '').toLowerCase().includes(q) ||
+        (item.description || '').toLowerCase().includes(q) ||
+        (item.descriptionEn || '').toLowerCase().includes(q) ||
+        (item.descriptionAr || '').toLowerCase().includes(q)
     );
   }
 
@@ -680,7 +685,11 @@ export async function getArticles(
     rows = rows.filter(
       (r: any) =>
         String(r.title || '').toLowerCase().includes(q) ||
+        String(r.title_en || '').toLowerCase().includes(q) ||
+        String(r.title_ar || '').toLowerCase().includes(q) ||
         String(r.excerpt || '').toLowerCase().includes(q) ||
+        String(r.excerpt_en || '').toLowerCase().includes(q) ||
+        String(r.excerpt_ar || '').toLowerCase().includes(q) ||
         String(r.content || '').toLowerCase().includes(q)
     );
   }

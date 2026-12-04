@@ -1,8 +1,8 @@
-import { 
-  ShieldCheck, 
-  MapPin, 
-  Phone, 
-  Mail, 
+import {
+  ShieldCheck,
+  MapPin,
+  Phone,
+  Mail,
   ArrowUp
 } from 'lucide-react';
 import { COMPANY_PROFILE } from '../data/initialData';
@@ -46,13 +46,11 @@ interface FooterProps {
   onOpen404?: () => void;
 }
 
-export default function Footer({ 
+export default function Footer({
   onNavigate,
   onOpenSSLModal
 }: FooterProps) {
-  const { currentLang } = useTranslation();
-  const isIndonesian = currentLang === 'id';
-  const isArabic = currentLang === 'ar';
+  const { currentLang, ui, getLocalizedPath } = useTranslation();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -62,54 +60,11 @@ export default function Footer({
     if (onNavigate) {
       onNavigate(path);
     } else {
-      window.location.href = path;
+      window.location.href = path.startsWith('/admin') ? path : getLocalizedPath(currentLang, path);
     }
   };
 
-  const footerTexts = {
-    standardTitle: isIndonesian 
-      ? 'Standar Keamanan Pangan & Mutu Ekspor Internasional' 
-      : isArabic 
-      ? 'معايير سلامة الأغذية وجودة التصدير الدولية' 
-      : 'International Food Safety & Export Standard',
-    standardSubtitle: isIndonesian
-      ? 'HACCP Grade A • Sertifikasi Karantina BKIPM • 0% Formalin Terverifikasi'
-      : isArabic
-      ? 'HACCP الفئة A • معتمد من الحجر الصحي BKIPM • فحص 0% فورمالين'
-      : 'HACCP Grade A • BKIPM Quarantine Certified • 0% Formalin Verified',
-    rfqBtn: isIndonesian ? 'Minta Penawaran (RFQ)' : isArabic ? 'طلب عرض أسعار (RFQ)' : 'Request Quote (RFQ)',
-    desc: isIndonesian
-      ? 'PT Samdura Bara Persada adalah perusahaan eksportir hasil laut terkemuka Indonesia yang memasok teri nasi super, cumi kering, udang rebon, ikan asin jambal, dan gelembung ikan langsung dari sentra nelayan pesisir ke pasar grosir global.'
-      : isArabic
-      ? 'شركة PT Samdura Bara Persada هي شركة رائدة في تصدير المنتجات البحرية الإندونيسية، تقدم الأنشوجة البيضاء، الحبار، الروبيان، والأسماك المجففة الفاخرة إلى الأسواق العالمية.'
-      : 'PT Samdura Bara Persada is a premier Indonesian marine export enterprise delivering Grade AAA sun-dried white anchovy, squid, shrimp, salted catfish, and fish maw directly from Indonesian coastal fishing hubs to international wholesale markets.',
-    deskLabel: isIndonesian ? 'Meja Ekspor:' : isArabic ? 'مكتب التصدير:' : 'Export Desk:',
-    emailLabel: isIndonesian ? 'Email Penawaran:' : isArabic ? 'البريد الإلكتروني:' : 'Email RFQ:',
-    productsTitle: isIndonesian ? 'Katalog Komoditas Ekspor' : isArabic ? 'منتجات التصدير' : 'Export Products',
-    operationsTitle: isIndonesian ? 'Operasional & Standar Ekspor' : isArabic ? 'التصدير والعمليات' : 'Export & Operations',
-    allProductsBtn: isIndonesian ? 'Lihat Semua Katalog Komoditas →' : isArabic ? 'عرض جميع منتجات التصدير ←' : 'View All Products Catalog →',
-    backToTop: isIndonesian ? 'Kembali ke Atas' : isArabic ? 'العودة للأعلى' : 'Back to Top',
-    rightsReserved: isIndonesian ? 'Hak Cipta Dilindungi. Eksportir Hasil Laut Indonesia.' : isArabic ? 'جميع الحقوق محفوظة. مصدّر المأكولات البحرية الإندونيسية.' : 'All Rights Reserved. Indonesian Seafood Marine Exporter.'
-  };
-
-  const productLinks = [
-    { label: isIndonesian ? 'Teri Nasi Super (Grade AAA)' : isArabic ? 'أنشوجة بيضاء مجففة سوبر' : 'Dried White Anchovy (Teri Nasi)', path: '/products/dried-anchovy' },
-    { label: isIndonesian ? 'Cumi Kering Sero Alami' : isArabic ? 'حبار كاليماري طبيعي مجفف' : 'Sun-Dried Squid (Cumi Sero)', path: '/products/dried-squid' },
-    { label: isIndonesian ? 'Udang Rebon / Ebi Kering Super' : isArabic ? 'روبيان بحري أحمر مجفف' : 'Dried Shrimp / Ebi Super', path: '/products/dried-shrimp' },
-    { label: isIndonesian ? 'Ikan Asin Jambal Roti' : isArabic ? 'سمك الثريدفين المملح (جامبال)' : 'Salted Giant Catfish (Jambal)', path: '/products/dried-fish' },
-    { label: isIndonesian ? 'Gelembung Ikan (Fish Maw)' : isArabic ? 'حويصلات الأسماك (فيش ماو)' : 'Premium Fish Maw (Gelembung Ikan)', path: '/products/fish-maw' },
-    { label: isIndonesian ? 'Teripang Pasir Super' : isArabic ? 'خيار البحر المجفف الطبيعي' : 'Dried Sea Cucumber (Teripang)', path: '/products/sea-cucumber' }
-  ];
-
-  const operationLinks = [
-    { label: isIndonesian ? 'Alur & SOP Ekspor (9 Tahap)' : isArabic ? 'مراحل وإجراءات التصدير' : 'Export Process (9 Steps)', path: '/export-process' },
-    { label: isIndonesian ? 'Standar Mutu & Uji Laboratorium' : isArabic ? 'معايير الجودة والمختبر' : 'Quality & Lab Standards', path: '/quality' },
-    { label: isIndonesian ? 'Fasilitas Sentra & Solar Dome' : isArabic ? 'مرافق التجفيف والتخزين' : 'Muara Baru & Drying Facilities', path: '/facility' },
-    { label: isIndonesian ? 'Pasar Ekspor Global & Pelabuhan' : isArabic ? 'أسواق التصدير العالمية' : 'Global Export Markets', path: '/markets' },
-    { label: isIndonesian ? 'Artikel & Wawasan Ekspor' : isArabic ? 'المقالات والرؤى التجارية' : 'Industry Insights & Guides', path: '/insights' },
-    { label: isIndonesian ? 'Hubungi Kami (B2B Desk)' : isArabic ? 'تواصل معنا' : 'Contact Us (B2B)', path: '/request-quote', isHighlight: true },
-    { label: isIndonesian ? 'Permintaan Sampel Mutu' : isArabic ? 'طلب عينات تجريبية' : 'Buyer Sample Request', path: '/buyer-inquiry' }
-  ];
+  const footerTexts = ui.footer;
 
   return (
     <footer className="bg-slate-50 text-slate-600 text-xs border-t border-slate-200 overflow-hidden">
@@ -128,12 +83,14 @@ export default function Footer({
 
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={onOpenSSLModal}
               className="px-3.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-semibold hover:bg-cyan-100 transition-colors cursor-pointer"
             >
               TLS 1.3 256-Bit SSL
             </button>
             <button
+              type="button"
               onClick={() => handleNav('/request-quote')}
               className="px-4 py-1.5 rounded-full bg-[#009bb3] text-white text-xs font-bold hover:bg-[#0d8a9e] transition shadow-2xs cursor-pointer"
             >
@@ -146,11 +103,11 @@ export default function Footer({
       {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          
+
           {/* Col 1: Brand Info */}
           <div className="lg:col-span-2 space-y-3.5">
             <a
-              href="/"
+              href={getLocalizedPath(currentLang, '/')}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/');
@@ -191,10 +148,9 @@ export default function Footer({
             {/* Official Social Media Channels */}
             <div className="pt-2.5">
               <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider block mb-2">
-                {isIndonesian ? 'Media Sosial Resmi:' : isArabic ? 'وسائل التواصل الرسمية:' : 'Official Social Media:'}
+                {footerTexts.socialLabel}
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                {/* Instagram */}
                 <a
                   href={COMPANY_PROFILE.socialMedia.instagram}
                   target="_blank"
@@ -209,7 +165,6 @@ export default function Footer({
                   <span>Instagram</span>
                 </a>
 
-                {/* Facebook */}
                 <a
                   href={COMPANY_PROFILE.socialMedia.facebook}
                   target="_blank"
@@ -224,7 +179,6 @@ export default function Footer({
                   <span>Facebook</span>
                 </a>
 
-                {/* Threads */}
                 <a
                   href={COMPANY_PROFILE.socialMedia.threads}
                   target="_blank"
@@ -246,15 +200,15 @@ export default function Footer({
           <div className="space-y-2.5">
             <h4 className="text-xs font-bold text-slate-950 uppercase tracking-wider">{footerTexts.productsTitle}</h4>
             <ul className="space-y-1.5">
-              {productLinks.map((item, i) => (
+              {footerTexts.productLinks.map((item, i) => (
                 <li key={i}>
-                  <button onClick={() => handleNav(item.path)} className="text-slate-600 hover:text-[#009bb3] transition-colors cursor-pointer text-left">
+                  <button type="button" onClick={() => handleNav(item.path)} className="text-slate-600 hover:text-[#009bb3] transition-colors cursor-pointer text-left">
                     {item.label}
                   </button>
                 </li>
               ))}
               <li className="pt-1">
-                <button onClick={() => handleNav('/products')} className="text-[#009bb3] font-bold transition-colors cursor-pointer text-left">
+                <button type="button" onClick={() => handleNav('/products')} className="text-[#009bb3] font-bold transition-colors cursor-pointer text-left">
                   {footerTexts.allProductsBtn}
                 </button>
               </li>
@@ -265,9 +219,9 @@ export default function Footer({
           <div className="space-y-2.5">
             <h4 className="text-xs font-bold text-slate-950 uppercase tracking-wider">{footerTexts.operationsTitle}</h4>
             <ul className="space-y-1.5">
-              {operationLinks.map((item, i) => (
+              {footerTexts.operationLinks.map((item, i) => (
                 <li key={i}>
-                  <button onClick={() => handleNav(item.path)} className={`hover:text-[#009bb3] transition-colors cursor-pointer text-left ${item.isHighlight ? 'text-[#009bb3] font-bold' : 'text-slate-600'}`}>
+                  <button type="button" onClick={() => handleNav(item.path)} className={`hover:text-[#009bb3] transition-colors cursor-pointer text-left ${item.isHighlight ? 'text-[#009bb3] font-bold' : 'text-slate-600'}`}>
                     {item.label}
                   </button>
                 </li>
@@ -276,6 +230,7 @@ export default function Footer({
 
             <div className="pt-3">
               <button
+                type="button"
                 onClick={scrollToTop}
                 className="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer shadow-2xs"
               >
@@ -300,7 +255,6 @@ export default function Footer({
             . {footerTexts.rightsReserved}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {/* Quick Social Icons */}
             <div className="flex items-center gap-1.5 mr-2">
               <a
                 href={COMPANY_PROFILE.socialMedia.instagram}
@@ -337,11 +291,11 @@ export default function Footer({
               </a>
             </div>
 
-            <button onClick={onOpenSSLModal} className="hover:text-[#009bb3] cursor-pointer">TLS 1.3 Verified</button>
+            <button type="button" onClick={onOpenSSLModal} className="hover:text-[#009bb3] cursor-pointer">{footerTexts.tlsVerified}</button>
             <span>•</span>
-            <button onClick={() => handleNav('/request-quote')} className="hover:text-[#009bb3] cursor-pointer">Official RFQ</button>
+            <button type="button" onClick={() => handleNav('/request-quote')} className="hover:text-[#009bb3] cursor-pointer">{footerTexts.officialRfq}</button>
             <span>•</span>
-            <button onClick={() => handleNav('/admin')} className="text-slate-400 hover:text-slate-600 cursor-pointer">Admin Portal</button>
+            <button type="button" onClick={() => handleNav('/admin')} className="text-slate-400 hover:text-slate-600 cursor-pointer">{footerTexts.adminPortal}</button>
           </div>
         </div>
       </div>

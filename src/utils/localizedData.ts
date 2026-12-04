@@ -1,17 +1,27 @@
-import { ExportCommodity, ExportWorkflowStep, BuyerTestimonial, GalleryItem, ServiceItem, BlogPost } from '../types';
+import {
+  ExportCommodity,
+  ExportWorkflowStep,
+  BuyerTestimonial,
+  GalleryItem,
+  ServiceItem,
+  BlogPost,
+  StrategicPartner
+} from '../types';
+import { formatLocalizedDate } from '../i18n/config';
+import { SupportedLanguage } from '../i18n/translations';
 
 export function getLocalizedCommodity(c: ExportCommodity, lang: string): ExportCommodity {
   const isId = lang === 'id';
   const isAr = lang === 'ar';
+  const isZh = lang === 'zh';
   const spec = c.specification || {};
 
   let name = c.name;
-  let category = c.category;
   let origin = c.origin || 'Indonesia';
   let description = c.description || '';
   let supplyCapacity = c.supplyCapacity;
   let grade = spec.grade;
-  let packaging = spec.packaging;
+  let packaging = spec.packaging || c.packaging;
   let colorTexture = spec.colorTexture;
   let moq = spec.moq;
   let shelfLife = spec.shelfLife;
@@ -23,221 +33,219 @@ export function getLocalizedCommodity(c: ExportCommodity, lang: string): ExportC
       name,
       origin,
       description,
-      specification: spec
+      supplyCapacity,
+      specification: {
+        ...spec,
+        grade,
+        packaging,
+        colorTexture,
+        moq,
+        shelfLife
+      }
     };
   }
 
   if (isAr) {
+    // Legacy fallbacks for seed records when Supabase columns lack Arabic overrides
     switch (c.id) {
       case 'exp-jambal-roti':
-        name = 'سمك الثريدفين المملح الفاخر (جامبال روتي)';
-        category = 'الأسماك المجففة والمملحة';
-        origin = 'بانغانداران وسيلاكاب، جاوة الغربية، إندونيسيا';
-        description = 'سمك جامبال روتي المملح من الدرجة الأولى من مياه بانغانداران وسيلاكاب. لحم سميك وطري مع تمليح طبيعي بملح البحر النقي وخالٍ 100% من الفورمالين.';
-        supplyCapacity = '25 طن متري / شهرياً';
-        grade = 'درجة أولى ممتازة للتصدير (فيليه سميك)';
-        packaging = 'تغليف مفرغ غذائي 500 جم، 1 كجم، 5 كجم / كرتون تصدير 10 كجم';
-        moq = '500 كجم (شحن جزئي LCL) / حاوية كاملة 1 FCL';
-        shelfLife = '12 شهراً في مكان جاف وبارد';
-        colorTexture = 'أبيض كريمي ناصع، ملمس متماسك، رائحة بحرية زكية';
+        name = c.nameAr || 'سمك الثريدفين المملح الفاخر (جامبال روتي)';
+        origin = c.originAr || 'بانغانداران وسيلاكاب، جاوة الغربية، إندونيسيا';
+        description = c.descriptionAr || 'سمك جامبال روتي المملح من الدرجة الأولى من مياه بانغانداران وسيلاكاب. لحم سميك وطري مع تمليح طبيعي بملح البحر النقي وخالٍ 100% من الفورمالين.';
+        supplyCapacity = c.supplyCapacityAr || '25 طن متري / شهرياً';
+        grade = spec.gradeAr || 'درجة أولى ممتازة للتصدير (فيليه سميك)';
+        packaging = spec.packagingAr || 'تغليف مفرغ غذائي 500 جم، 1 كجم، 5 كجم / كرتون تصدير 10 كجم';
+        moq = moq || '500 كجم (شحن جزئي LCL) / حاوية كاملة 1 FCL';
+        shelfLife = shelfLife || '12 شهراً في مكان جاف وبارد';
+        colorTexture = spec.colorTextureAr || 'أبيض كريمي ناصع، ملمس متماسك، رائحة بحرية زكية';
         break;
-
       case 'exp-cumi-sero':
-        name = 'حبار كاليماري طبيعي مجفف بالشمس (سيرو)';
-        category = 'الحبار والكاليماري المجفف';
-        origin = 'موانئ بحر جاوة وسوندا، إندونيسيا';
-        description = 'حبار بحري طازج يتم صيده وتجفيفه في نفس اليوم تحت أشعة الشمس الساحلية. نكهة بحرية سكرية طبيعية دون إفراط في الملوحة، ومثالي للمطاعم والتوزيع.';
-        supplyCapacity = '40 طن متري / شهرياً';
-        grade = 'درجة أولى ممتازة A (طول 12 - 18 سم)';
-        packaging = 'أكياس مفرغة 1 كجم + كرتون مقوى 10 كجم';
-        moq = '500 كجم LCL / حاوية 20 قدماً كاملة';
-        shelfLife = '18 شهراً في بيئة محكمة الإغلاق';
-        colorTexture = 'شفاف مائل للبني الفاتح، خالي من أي مسحوق أبيض كيميائي';
+        name = c.nameAr || 'حبار كاليماري طبيعي مجفف بالشمس (سيرو)';
+        origin = c.originAr || 'موانئ بحر جاوة وسوندا، إندونيسيا';
+        description = c.descriptionAr || 'حبار بحري طازج يتم صيده وتجفيفه في نفس اليوم تحت أشعة الشمس الساحلية. نكهة بحرية سكرية طبيعية دون إفراط في الملوحة، ومثالي للمطاعم والتوزيع.';
+        supplyCapacity = c.supplyCapacityAr || '40 طن متري / شهرياً';
+        grade = spec.gradeAr || 'درجة أولى ممتازة A (طول 12 - 18 سم)';
+        packaging = spec.packagingAr || 'أكياس مفرغة 1 كجم + كرتون مقوى 10 كجم';
+        moq = moq || '500 كجم LCL / حاوية 20 قدماً كاملة';
+        shelfLife = shelfLife || '18 شهراً في بيئة محكمة الإغلاق';
+        colorTexture = spec.colorTextureAr || 'شفاف مائل للبني الفاتح، خالي من أي مسحوق أبيض كيميائي';
         break;
-
       case 'exp-fish-maw':
-        name = 'حويصلات الأسماك الفاخرة المجففة (فيش ماو كروكر وقاروص)';
-        category = 'حويصلات الأسماك الفاخرة';
-        origin = 'ميراوكي (بابوا) وبونتياناك (كاليمنتان)، إندونيسيا';
-        description = 'حويصلات سباحة غنية بالكولاجين النقي يتم فرزها يدوياً قطعة قطعة بعناية فائقة لتلبية متطلبات الفنادق الفاخرة ومطاعم الشرق الأقصى والعلاجات التقليدية.';
-        supplyCapacity = '5 أطنان متري / شهرياً';
-        grade = 'درجة إمبريالية أولى (جدار سميك، لون عنبري، كولاجين عميق)';
-        packaging = 'صناديق خشبية فاخرة 1 كجم / كراتين شحن جوي 10 كجم';
-        moq = '25 كجم عبر الشحن الجوي السريع / 100 كجم شحن مجمع';
-        shelfLife = '5 سنوات (تزداد قيمتها مع مرور الوقت)';
-        colorTexture = 'أصفر ذهبي ناصع، خالي من بقع الدم، سميك جداً';
+        name = c.nameAr || 'حويصلات الأسماك الفاخرة المجففة (فيش ماو كروكر وقاروص)';
+        origin = c.originAr || 'ميراوكي (بابوا) وبونتياناك (كاليمنتان)، إندونيسيا';
+        description = c.descriptionAr || 'حويصلات سباحة غنية بالكولاجين النقي يتم فرزها يدوياً قطعة قطعة بعناية فائقة لتلبية متطلبات الفنادق الفاخرة ومطاعم الشرق الأقصى والعلاجات التقليدية.';
+        supplyCapacity = c.supplyCapacityAr || '5 أطنان متري / شهرياً';
+        grade = spec.gradeAr || 'درجة إمبريالية أولى (جدار سميك، لون عنبري، كولاجين عميق)';
+        packaging = spec.packagingAr || 'صناديق خشبية فاخرة 1 كجم / كراتين شحن جوي 10 كجم';
+        moq = moq || '25 كجم عبر الشحن الجوي السريع / 100 كجم شحن مجمع';
+        shelfLife = shelfLife || '5 سنوات (تزداد قيمتها مع مرور الوقت)';
+        colorTexture = spec.colorTextureAr || 'أصفر ذهبي ناصع، خالي من بقع الدم، سميك جداً';
         break;
-
       case 'exp-teripang':
-        name = 'خيار البحر المجفف الطبيعي (تيريبانغ باوت وساندفيش)';
-        category = 'أصناف بحرية حصرية (خيار البحر)';
-        origin = 'جزر آرو (مالوكو) وكوبانغ، إندونيسيا';
-        description = 'خيار البحر البري المجموع يدوياً من أعماق الشعاب المرجانية النقية. مسلوق ومجفف باحترافية مع نسبة تمدد فائقة تزيد عن 6 أضعاف عند إعادة الترطيب.';
-        supplyCapacity = '8 أطنان متري / شهرياً';
-        grade = 'سوبر درجة أولى (20-30 حبة/كجم و 40-50 حبة/كجم)';
-        packaging = 'تعبئة مفرغة 1 كجم + كرتون رئيسي 20 كجم';
-        moq = '50 كجم عبر الشحن الجوي / 500 كجم بحري';
-        shelfLife = '36 شهراً في عبوة محكمة الإغلاق';
-        colorTexture = 'أسود رمادي نظيف، شكل متناسق وخالٍ من الشقوق';
+        name = c.nameAr || 'خيار البحر المجفف الطبيعي (تيريبانغ باوت وساندفيش)';
+        origin = c.originAr || 'جزر آرو (مالوكو) وكوبانغ، إندونيسيا';
+        description = c.descriptionAr || 'خيار البحر البري المجموع يدوياً من أعماق الشعاب المرجانية النقية. مسلوق ومجفف باحترافية مع نسبة تمدد فائقة تزيد عن 6 أضعاف عند إعادة الترطيب.';
+        supplyCapacity = c.supplyCapacityAr || '8 أطنان متري / شهرياً';
+        grade = spec.gradeAr || 'سوبر درجة أولى (20-30 حبة/كجم و 40-50 حبة/كجم)';
+        packaging = spec.packagingAr || 'تعبئة مفرغة 1 كجم + كرتون رئيسي 20 كجم';
+        moq = moq || '50 كجم عبر الشحن الجوي / 500 كجم بحري';
+        shelfLife = shelfLife || '36 شهراً في عبوة محكمة الإغلاق';
+        colorTexture = spec.colorTextureAr || 'أسود رمادي نظيف، شكل متناسق وخالٍ من الشقوق';
         break;
-
       case 'exp-teri-asin':
-        name = 'أنشوجة بيضاء مجففة سوبر (تيري ناسي وميدان)';
-        category = 'الأنشوجة والأسماك الصغيرة';
-        origin = 'بيلاوان (سومطرة الشمالية) وتوبان، إندونيسيا';
-        description = 'أنشوجة بيضاء فاخرة مجففة بتقنية القباب الشمسية الحديثة. لون عاجي طبيعي دون مبيضات، ونكهة مقرمشة خفيفة الملوحة ومفضلة في الأسواق الآسيوية وسلاسل الهايبرماركت.';
-        supplyCapacity = '80 طن متري / شهرياً';
-        grade = 'سوبر AAA (طول 1.5 - 2.5 سم، حبات كاملة وبيضاء)';
-        packaging = 'أكياس فاكيوم 100غ/250غ/500غ / كرتون تصدير 10 كجم';
-        moq = '500 كجم LCL / حاوية 20 قدماً كاملة (12 طناً)';
-        shelfLife = '12 شهراً في بيئة جافة / 24 شهراً في التبريد';
-        colorTexture = 'أبيض عاجي طبيعي، مقرمش، خالٍ من الفورمالين والمبيضات';
+        name = c.nameAr || 'أنشوجة بيضاء مجففة سوبر (تيري ناسي وميدان)';
+        origin = c.originAr || 'بيلاوان (سومطرة الشمالية) وتوبان، إندونيسيا';
+        description = c.descriptionAr || 'أنشوجة بيضاء فاخرة مجففة بتقنية القباب الشمسية الحديثة. لون عاجي طبيعي دون مبيضات، ونكهة مقرمشة خفيفة الملوحة ومفضلة في الأسواق الآسيوية وسلاسل الهايبرماركت.';
+        supplyCapacity = c.supplyCapacityAr || '80 طن متري / شهرياً';
+        grade = spec.gradeAr || 'سوبر AAA (طول 1.5 - 2.5 سم، حبات كاملة وبيضاء)';
+        packaging = spec.packagingAr || 'أكياس فاكيوم 100غ/250غ/500غ / كرتون تصدير 10 كجم';
+        moq = moq || '500 كجم LCL / حاوية 20 قدماً كاملة (12 طناً)';
+        shelfLife = shelfLife || '12 شهراً في بيئة جافة / 24 شهراً في التبريد';
+        colorTexture = spec.colorTextureAr || 'أبيض عاجي طبيعي، مقرمش، خالٍ من الفورمالين والمبيضات';
         break;
-
       case 'exp-udang-ebi':
-        name = 'روبيان بحري أحمر مجفف طبيعي (إيبي ممتاز)';
-        category = 'الروبيان والمأكولات البحرية';
-        origin = 'باغان سيابي-آبي (رياو) وتاراكان (كاليمنتان الشمالية)';
-        description = 'جمبري مجفف درجة أولى من صيد المياه الساحلية الضحلة، بمذاق حلو ونقي وطبيعي خالٍ من الملونات الاصطناعية ومحسنات الطعم.';
-        supplyCapacity = '50 طن متري / شهرياً';
-        grade = 'سوبر درجة A (لون برتقالي محمر طبيعي، مقشر ونظيف)';
-        packaging = 'أكياس بولي إيثيلين غذائي 5 كجم + كرتون رئيسي 20 كجم';
-        moq = '1000 كجم LCL / حاوية 20 قدماً (15 طناً)';
-        shelfLife = '12 شهراً في مكان بارد وجاف';
-        colorTexture = 'برتقالي مائل للحمرة، رائحة ذكية، خالٍ تماماً من الملونات';
+        name = c.nameAr || 'روبيان بحري أحمر مجفف طبيعي (إيبي ممتاز)';
+        origin = c.originAr || 'باغان سيابي-آبي (رياو) وتاراكان (كاليمنتان الشمالية)';
+        description = c.descriptionAr || 'جمبري مجفف درجة أولى من صيد المياه الساحلية الضحلة، بمذاق حلو ونقي وطبيعي خالٍ من الملونات الاصطناعية ومحسنات الطعم.';
+        supplyCapacity = c.supplyCapacityAr || '50 طن متري / شهرياً';
+        grade = spec.gradeAr || 'سوبر درجة A (لون برتقالي محمر طبيعي، مقشر ونظيف)';
+        packaging = spec.packagingAr || 'أكياس بولي إيثيلين غذائي 5 كجم + كرتون رئيسي 20 كجم';
+        moq = moq || '1000 كجم LCL / حاوية 20 قدماً (15 طناً)';
+        shelfLife = shelfLife || '12 شهراً في مكان بارد وجاف';
+        colorTexture = spec.colorTextureAr || 'برتقالي مائل للحمرة، رائحة ذكية، خالٍ تماماً من الملونات';
         break;
-
       case 'exp-tenggiri-kering':
-        name = 'فيليه سمك الكنعد والماكريل الأسباني المملح المجفف';
-        category = 'الأسماك المملحة والمجففة';
-        origin = 'بحر جاوة ومضيق سوندا، إندونيسيا';
-        description = 'شرائح فيليه سمك التنجيري (الكنعد) المملحة بأجود ملح بحري نقي. لحم متماسك ورائحة زكية، مناسب للفنادق والمطاعم.';
-        supplyCapacity = '35 طن متري / شهرياً';
-        grade = 'درجة A فيليه سميك (منظف بدون حسك رئيسي وبدون قشور)';
-        packaging = 'تغليف فردي بالانكماش الحراري + كرتون رئيسي 10 كجم';
-        moq = '1000 كجم / حاوية 20 قدماً (14 طناً)';
-        shelfLife = '10 أشهر في مكان جاف ومضبوط الحرارة';
-        colorTexture = 'لحم أبيض ناصع، متماسك وغير متفتت، خالٍ من الفورمالين';
+        name = c.nameAr || 'فيليه سمك الكنعد والماكريل الأسباني المملح المجفف';
+        origin = c.originAr || 'بحر جاوة ومضيق سوندا، إندونيسيا';
+        description = c.descriptionAr || 'شرائح فيليه سمك التنجيري (الكنعد) المملحة بأجود ملح بحري نقي. لحم متماسك ورائحة زكية، مناسب للفنادق والمطاعم.';
+        supplyCapacity = c.supplyCapacityAr || '35 طن متري / شهرياً';
+        grade = spec.gradeAr || 'درجة A فيليه سميك (منظف بدون حسك رئيسي وبدون قشور)';
+        packaging = spec.packagingAr || 'تغليف فردي بالانكماش الحراري + كرتون رئيسي 10 كجم';
+        moq = moq || '1000 كجم / حاوية 20 قدماً (14 طناً)';
+        shelfLife = shelfLife || '10 أشهر في مكان جاف ومضبوط الحرارة';
+        colorTexture = spec.colorTextureAr || 'لحم أبيض ناصع، متماسك وغير متفتت، خالٍ من الفورمالين';
         break;
-
       case 'exp-ikan-gabus':
-        name = 'فيليه سمك رأس الأفعى النهري المجفف (غابوس)';
-        category = 'الأسماك المملحة والمجففة';
-        origin = 'بالمبانغ وبانجارماسين وبحيرة توبا، إندونيسيا';
-        description = 'سمك رأس الأفعى النهري الغني بالبروتين والألبومين الصحي، مقطوع بنمط الفراشة ومجفف بعناية فائقة. رائج ومطلوب في قطاع التغذية العلاجية والمأكولات التقليدية.';
-        supplyCapacity = '30 طن متري / شهرياً';
-        grade = 'درجة A فراشة مفتوحة (بدون رأس وعظام شوكية)';
-        packaging = 'أكياس مفرغة 250غ/500غ + كرتون رئيسي 15 كجم';
-        moq = '500 كجم LCL / حاوية 10 أطنان كاملة';
-        shelfLife = '12 شهراً في بيئة تخزين جافة';
-        colorTexture = 'بني فاتح طبيعي، مجفف ومقرمش، غني بالألبومين';
+        name = c.nameAr || 'فيليه سمك رأس الأفعى النهري المجفف (غابوس)';
+        origin = c.originAr || 'بالمبانغ وبانجارماسين وبحيرة توبا، إندونيسيا';
+        description = c.descriptionAr || 'سمك رأس الأفعى النهري الغني بالبروتين والألبومين الصحي، مقطوع بنمط الفراشة ومجفف بعناية فائقة. رائج ومطلوب في قطاع التغذية العلاجية والمأكولات التقليدية.';
+        supplyCapacity = c.supplyCapacityAr || '30 طن متري / شهرياً';
+        grade = spec.gradeAr || 'درجة A فراشة مفتوحة (بدون رأس وعظام شوكية)';
+        packaging = spec.packagingAr || 'أكياس مفرغة 250غ/500غ + كرتون رئيسي 15 كجم';
+        moq = moq || '500 كجم LCL / حاوية 10 أطنان كاملة';
+        shelfLife = shelfLife || '12 شهراً في بيئة تخزين جافة';
+        colorTexture = spec.colorTextureAr || 'بني فاتح طبيعي، مجفف ومقرمش، غني بالألبومين';
+        break;
+      default:
+        name = c.nameAr || c.name;
+        origin = c.originAr || c.originEn || c.origin || 'Indonesia';
+        description = c.descriptionAr || c.descriptionEn || c.description || '';
+        supplyCapacity = c.supplyCapacityAr || c.supplyCapacityEn || c.supplyCapacity;
+        grade = spec.gradeAr || spec.gradeEn || spec.grade;
+        packaging = spec.packagingAr || spec.packagingEn || spec.packaging || c.packaging;
+        colorTexture = spec.colorTextureAr || spec.colorTextureEn || spec.colorTexture;
         break;
     }
-  } else if (!isId) {
-    // English & International defaults
+  } else {
+    // English & International locales (en, zh, ja, ko, es, fr, de, vi, ru)
+    // Prefer verified Supabase multilingual columns (nameZh for zh, *En for English/global fallback)
     switch (c.id) {
       case 'exp-jambal-roti':
-        name = 'Salted Threadfin Fillet (Jambal Roti Super Export)';
-        category = 'Traditional Salted Fish';
-        origin = 'Pangandaran & Cilacap, West Java, Indonesia';
-        description = 'Imperial grade salted threadfin fish sustainably harvested from the pristine waters of West Java. Firm texture, naturally cured with pure sea salt, 100% formalin-free.';
-        supplyCapacity = '25 Metric Tons / Month';
-        grade = 'Grade A Super Export (Thick Fillet Cut)';
-        packaging = 'Food-Grade Vacuum Bag (500g, 1kg, 5kg) / Master Carton 10kg';
-        moq = '500 Kg (LCL) / 1 x 20ft FCL Container';
-        shelfLife = '12 Months in cool, dry storage';
-        colorTexture = 'Clean Ivory White, Firm Texture, Non-Formalin';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Salted Threadfin Fillet (Jambal Roti Super Export)');
+        origin = c.originEn || origin || 'Pangandaran & Cilacap, West Java, Indonesia';
+        description = c.descriptionEn || description || 'Imperial grade salted threadfin fish sustainably harvested from the pristine waters of West Java. Firm texture, naturally cured with pure sea salt, 100% formalin-free.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '25 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Grade A Super Export (Thick Fillet Cut)';
+        packaging = spec.packagingEn || packaging || 'Food-Grade Vacuum Bag (500g, 1kg, 5kg) / Master Carton 10kg';
+        moq = moq || '500 Kg (LCL) / 1 x 20ft FCL Container';
+        shelfLife = shelfLife || '12 Months in cool, dry storage';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Clean Ivory White, Firm Texture, Non-Formalin';
         break;
-
       case 'exp-cumi-sero':
-        name = 'Sun-Dried Coastal Squid (Cumi Sero Grade A)';
-        category = 'Dried Squid & Cuttlefish';
-        origin = 'Java Sea & Sunda Strait, Indonesia';
-        description = 'Fresh day-catch squid harvested via traditional sero fish traps, cleaned and sun-dried immediately under coastal sunshine. Retains natural marine umami sweetness without excess salinity.';
-        supplyCapacity = '40 Metric Tons / Month';
-        grade = 'Super Grade A (12 - 18 cm Length)';
-        packaging = 'Vacuum Pouch (1 Kg) + 10 Kg Master Carton';
-        moq = '500 Kg (LCL) / 1 x 20ft FCL';
-        shelfLife = '18 Months in airtight sealed packaging';
-        colorTexture = 'Translucent Amber-Brown, Free from Chemical Residues';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Sun-Dried Coastal Squid (Cumi Sero Grade A)');
+        origin = c.originEn || origin || 'Java Sea & Sunda Strait, Indonesia';
+        description = c.descriptionEn || description || 'Fresh day-catch squid harvested via traditional sero fish traps, cleaned and sun-dried immediately under coastal sunshine. Retains natural marine umami sweetness without excess salinity.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '40 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Super Grade A (12 - 18 cm Length)';
+        packaging = spec.packagingEn || packaging || 'Vacuum Pouch (1 Kg) + 10 Kg Master Carton';
+        moq = moq || '500 Kg (LCL) / 1 x 20ft FCL';
+        shelfLife = shelfLife || '18 Months in airtight sealed packaging';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Translucent Amber-Brown, Free from Chemical Residues';
         break;
-
       case 'exp-fish-maw':
-        name = 'Indonesian Premium Dried Fish Maw (Gulama & Croaker)';
-        category = 'Imperial Fish Maw';
-        origin = 'Merauke (Papua), Riau, & West Kalimantan, Indonesia';
-        description = 'Deep-sea and river fish maw rich in pure bio-collagen. Meticulously inspected and graded piece-by-piece by veteran specialists for haute cuisine, luxury banquet soups, and wellness.';
-        supplyCapacity = '5 Metric Tons / Month';
-        grade = 'Imperial First Grade (Thick Wall, Clean Amber Hue, High Collagen)';
-        packaging = 'Luxury Wood Case (1 Kg) / Air Cargo Carton (10 Kg)';
-        moq = '25 Kg via Priority Air Freight / 100 Kg Consolidated';
-        shelfLife = '5 Years (develops higher gastronomic value with age)';
-        colorTexture = 'Clear Golden Amber, Zero Blood Stains, Thick Wall';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Indonesian Premium Dried Fish Maw (Gulama & Croaker)');
+        origin = c.originEn || origin || 'Merauke (Papua), Riau, & West Kalimantan, Indonesia';
+        description = c.descriptionEn || description || 'Deep-sea and river fish maw rich in pure bio-collagen. Meticulously inspected and graded piece-by-piece by veteran specialists for haute cuisine, luxury banquet soups, and wellness.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '5 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Imperial First Grade (Thick Wall, Clean Amber Hue, High Collagen)';
+        packaging = spec.packagingEn || packaging || 'Luxury Wood Case (1 Kg) / Air Cargo Carton (10 Kg)';
+        moq = moq || '25 Kg via Priority Air Freight / 100 Kg Consolidated';
+        shelfLife = shelfLife || '5 Years (develops higher gastronomic value with age)';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Clear Golden Amber, Zero Blood Stains, Thick Wall';
         break;
-
       case 'exp-teripang':
-        name = 'Wild-Harvested Dried Sea Cucumber (Sandfish & Teatfish)';
-        category = 'Exclusive Sea Cucumber';
-        origin = 'Aru Islands (Maluku) & Kupang, Indonesia';
-        description = 'Wild sea cucumber harvested by traditional divers across pristine coral reefs. Boiled, cured, and dried with an expansion ratio exceeding 6x upon rehydration.';
-        supplyCapacity = '8 Metric Tons / Month';
-        grade = 'Super Grade 1 (20-30 pcs/kg & 40-50 pcs/kg)';
-        packaging = 'Vacuum Sealed Pack 1 Kg + Master Carton 20 Kg';
-        moq = '50 Kg (Via Air Cargo Express) / 500 Kg Ocean Freight';
-        shelfLife = '36 Months in airtight dry container';
-        colorTexture = 'Clean Ash Black, Symmetrical Shape, Crack-Free';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Wild-Harvested Dried Sea Cucumber (Sandfish & Teatfish)');
+        origin = c.originEn || origin || 'Aru Islands (Maluku) & Kupang, Indonesia';
+        description = c.descriptionEn || description || 'Wild sea cucumber harvested by traditional divers across pristine coral reefs. Boiled, cured, and dried with an expansion ratio exceeding 6x upon rehydration.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '8 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Super Grade 1 (20-30 pcs/kg & 40-50 pcs/kg)';
+        packaging = spec.packagingEn || packaging || 'Vacuum Sealed Pack 1 Kg + Master Carton 20 Kg';
+        moq = moq || '50 Kg (Via Air Cargo Express) / 500 Kg Ocean Freight';
+        shelfLife = shelfLife || '36 Months in airtight dry container';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Clean Ash Black, Symmetrical Shape, Crack-Free';
         break;
-
       case 'exp-teri-asin':
-        name = 'Super White Dried Anchovy (Teri Nasi & Medan Anchovy)';
-        category = 'Dried Anchovy & Small Fish';
-        origin = 'Belawan (North Sumatra) & Tuban (East Java), Indonesia';
-        description = 'Super AAA grade white anchovies dried using enclosed Solar Dome technology. Natural ivory color without chemical bleaches, crispy texture, low sodium, ideal for Asian supermarkets.';
-        supplyCapacity = '80 Metric Tons / Month';
-        grade = 'Super AAA Grade (1.5 - 2.5 cm, Intact & Clean White)';
-        packaging = '100g/250g/500g Vacuum Pouch / 10 Kg Master Carton';
-        moq = '500 Kg (LCL) / 1 x 20ft FCL Container (12 MT)';
-        shelfLife = '12 Months dry room temp / 24 Months chilled';
-        colorTexture = 'Natural Ivory White, Crispy, Formalin-Free, Zero Bleach';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Super White Dried Anchovy (Teri Nasi & Medan Anchovy)');
+        origin = c.originEn || origin || 'Belawan (North Sumatra) & Tuban (East Java), Indonesia';
+        description = c.descriptionEn || description || 'Super AAA grade white anchovies dried using enclosed Solar Dome technology. Natural ivory color without chemical bleaches, crispy texture, low sodium, ideal for Asian supermarkets.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '80 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Super AAA Grade (1.5 - 2.5 cm, Intact & Clean White)';
+        packaging = spec.packagingEn || packaging || '100g/250g/500g Vacuum Pouch / 10 Kg Master Carton';
+        moq = moq || '500 Kg (LCL) / 1 x 20ft FCL Container (12 MT)';
+        shelfLife = shelfLife || '12 Months dry room temp / 24 Months chilled';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Natural Ivory White, Crispy, Formalin-Free, Zero Bleach';
         break;
-
       case 'exp-udang-ebi':
-        name = 'Super Red Sun-Dried Prawns / Dried Shrimp (Ebi Super)';
-        category = 'Dried Prawns & Seafood';
-        origin = 'Bagan Siapi-api (Riau) & Tarakan, Indonesia';
-        description = 'Top-tier sun-dried prawns caught in coastal waters. Cleanly shelled with a natural sweet-savory flavor and no artificial dyes, widely used in XO sauces and gourmet cooking.';
-        supplyCapacity = '50 Metric Tons / Month';
-        grade = 'Super Grade A (Natural Reddish-Orange, Cleanly Shelled)';
-        packaging = 'Food-Grade Polythene Bag (5 Kg) + 20 Kg Master Box';
-        moq = '1,000 Kg (LCL) / 1 x 20ft FCL (15 MT)';
-        shelfLife = '12 Months in cool dry room';
-        colorTexture = 'Reddish-Orange, Pleasant Aroma, Zero Artificial Colorants';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Super Red Sun-Dried Prawns / Dried Shrimp (Ebi Super)');
+        origin = c.originEn || origin || 'Bagan Siapi-api (Riau) & Tarakan, Indonesia';
+        description = c.descriptionEn || description || 'Top-tier sun-dried prawns caught in coastal waters. Cleanly shelled with a natural sweet-savory flavor and no artificial dyes, widely used in XO sauces and gourmet cooking.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '50 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Super Grade A (Natural Reddish-Orange, Cleanly Shelled)';
+        packaging = spec.packagingEn || packaging || 'Food-Grade Polythene Bag (5 Kg) + 20 Kg Master Box';
+        moq = moq || '1,000 Kg (LCL) / 1 x 20ft FCL (15 MT)';
+        shelfLife = shelfLife || '12 Months in cool dry room';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Reddish-Orange, Pleasant Aroma, Zero Artificial Colorants';
         break;
-
       case 'exp-tenggiri-kering':
-        name = 'Salted Spanish Mackerel Fillet (Tenggiri Papan Cut)';
-        category = 'Traditional Salted Fish';
-        origin = 'Java Sea & Sunda Strait, Indonesia';
-        description = 'Fresh Spanish mackerel fillets salted with pure marine salt. Dense, savory meat free from fishy odor, favored by hotels and seafood restaurants across Southeast Asia.';
-        supplyCapacity = '35 Metric Tons / Month';
-        grade = 'Grade A Thick Cut Fillet (Clean, Scaleless, Deboned Center)';
-        packaging = 'Individual Shrink Wrap + 10 Kg Master Carton';
-        moq = '1,000 Kg / 1 x 20ft Container (14 MT)';
-        shelfLife = '10 Months in temperature-controlled dry storage';
-        colorTexture = 'Lustrous White Meat, Firm & Savory, Non-Formalin';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Salted Spanish Mackerel Fillet (Tenggiri Papan Cut)');
+        origin = c.originEn || origin || 'Java Sea & Sunda Strait, Indonesia';
+        description = c.descriptionEn || description || 'Fresh Spanish mackerel fillets salted with pure marine salt. Dense, savory meat free from fishy odor, favored by hotels and seafood restaurants across Southeast Asia.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '35 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Grade A Thick Cut Fillet (Clean, Scaleless, Deboned Center)';
+        packaging = spec.packagingEn || packaging || 'Individual Shrink Wrap + 10 Kg Master Carton';
+        moq = moq || '1,000 Kg / 1 x 20ft Container (14 MT)';
+        shelfLife = shelfLife || '10 Months in temperature-controlled dry storage';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Lustrous White Meat, Firm & Savory, Non-Formalin';
         break;
-
       case 'exp-ikan-gabus':
-        name = 'Sun-Dried Snakehead Fish Fillet (Ikan Gabus Rawa)';
-        category = 'Traditional Salted Fish';
-        origin = 'Palembang (South Sumatra) & Lake Toba, Indonesia';
-        description = 'Fresh swamp snakehead fish prized for its high protein and albumin content, butterfly-split and sun-dried to crisp perfection. Popular among health-conscious culinary buyers.';
-        supplyCapacity = '30 Metric Tons / Month';
-        grade = 'Grade A Butterfly Cut (Headless, Cleaned Butterfly Cut)';
-        packaging = 'Vacuum Bag 250g/500g + Master Box 15 Kg';
-        moq = '500 Kg LCL / 10 Metric Tons FCL';
-        shelfLife = '12 Months in cool storage';
-        colorTexture = 'Natural Light Brown, Crispy, Rich in Natural Albumin';
+        name = (isZh && c.nameZh) ? c.nameZh : (c.name || 'Sun-Dried Snakehead Fish Fillet (Ikan Gabus Rawa)');
+        origin = c.originEn || origin || 'Palembang (South Sumatra) & Lake Toba, Indonesia';
+        description = c.descriptionEn || description || 'Fresh swamp snakehead fish prized for its high protein and albumin content, butterfly-split and sun-dried to crisp perfection. Popular among health-conscious culinary buyers.';
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity || '30 Metric Tons / Month';
+        grade = spec.gradeEn || grade || 'Grade A Butterfly Cut (Headless, Cleaned Butterfly Cut)';
+        packaging = spec.packagingEn || packaging || 'Vacuum Bag 250g/500g + Master Box 15 Kg';
+        moq = moq || '500 Kg LCL / 10 Metric Tons FCL';
+        shelfLife = shelfLife || '12 Months in cool storage';
+        colorTexture = spec.colorTextureEn || colorTexture || 'Natural Light Brown, Crispy, Rich in Natural Albumin';
+        break;
+      default:
+        name = (isZh && c.nameZh) ? c.nameZh : c.name;
+        origin = c.originEn || origin;
+        description = c.descriptionEn || description;
+        supplyCapacity = c.supplyCapacityEn || supplyCapacity;
+        grade = spec.gradeEn || grade;
+        packaging = spec.packagingEn || packaging;
+        colorTexture = spec.colorTextureEn || colorTexture;
         break;
     }
   }
@@ -245,7 +253,6 @@ export function getLocalizedCommodity(c: ExportCommodity, lang: string): ExportC
   return {
     ...c,
     name,
-    category,
     origin,
     description,
     supplyCapacity,
@@ -260,12 +267,71 @@ export function getLocalizedCommodity(c: ExportCommodity, lang: string): ExportC
   };
 }
 
+export function getLocalizedArticle(post: BlogPost, lang: string): BlogPost {
+  const safeLang = (lang || 'en') as SupportedLanguage;
+  const formattedDate = formatLocalizedDate(
+    post.createdAt,
+    safeLang === 'ar'
+      ? post.publishedAtAr || post.publishedAtEn || post.publishedAt
+      : safeLang === 'id'
+        ? post.publishedAt
+        : post.publishedAtEn || post.publishedAt,
+    safeLang
+  );
+
+  if (safeLang === 'id') {
+    return {
+      ...post,
+      publishedAt: formattedDate
+    };
+  }
+
+  if (safeLang === 'ar') {
+    return {
+      ...post,
+      title: post.titleAr || post.titleEn || post.title,
+      excerpt: post.excerptAr || post.excerptEn || post.excerpt,
+      content: post.contentAr || post.contentEn || post.content,
+      readTime: post.readTimeAr || post.readTimeEn || post.readTime,
+      publishedAt: formattedDate,
+      author: {
+        ...post.author,
+        role: post.author?.roleAr || post.author?.roleEn || post.author?.role || ''
+      }
+    };
+  }
+
+  return {
+    ...post,
+    title: post.titleEn || post.title,
+    excerpt: post.excerptEn || post.excerpt,
+    content: post.contentEn || post.content,
+    readTime: post.readTimeEn || post.readTime,
+    publishedAt: formattedDate,
+    author: {
+      ...post.author,
+      role: post.author?.roleEn || post.author?.role || ''
+    }
+  };
+}
+
 export function getLocalizedWorkflowStep(step: ExportWorkflowStep, lang: string): ExportWorkflowStep {
   if (lang === 'id') {
     return step;
   }
 
   if (lang === 'ar') {
+    if (step.titleAr) {
+      return {
+        ...step,
+        title: step.titleAr,
+        subtitle: step.subtitleAr || step.subtitleEn || step.subtitle,
+        description: step.descriptionAr || step.descriptionEn || step.description,
+        keyAction: step.keyActionAr || step.keyActionEn || step.keyAction,
+        complianceDoc: step.complianceDocAr || step.complianceDocEn || step.complianceDoc
+      };
+    }
+
     switch (step.stepNumber) {
       case '01':
         return {
@@ -315,7 +381,17 @@ export function getLocalizedWorkflowStep(step: ExportWorkflowStep, lang: string)
     }
   }
 
-  // English & Fallback
+  if (step.titleEn) {
+    return {
+      ...step,
+      title: step.titleEn,
+      subtitle: step.subtitleEn || step.subtitle,
+      description: step.descriptionEn || step.description,
+      keyAction: step.keyActionEn || step.keyAction,
+      complianceDoc: step.complianceDocEn || step.complianceDoc
+    };
+  }
+
   switch (step.stepNumber) {
     case '01':
       return {
@@ -373,6 +449,17 @@ export function getLocalizedTestimonial(t: BuyerTestimonial, lang: string): Buye
   }
 
   if (lang === 'ar') {
+    if (t.commentAr) {
+      return {
+        ...t,
+        buyerRole: t.buyerRoleAr || t.buyerRoleEn || t.buyerRole,
+        country: t.countryAr || t.countryEn || t.country,
+        commodityPurchased: t.commodityPurchasedAr || t.commodityPurchasedEn || t.commodityPurchased,
+        volumeAnnually: t.volumeAnnuallyAr || t.volumeAnnuallyEn || t.volumeAnnually,
+        comment: t.commentAr
+      };
+    }
+
     switch (t.id) {
       case 'test-1':
         return {
@@ -413,7 +500,17 @@ export function getLocalizedTestimonial(t: BuyerTestimonial, lang: string): Buye
     }
   }
 
-  // English & Default
+  if (t.commentEn) {
+    return {
+      ...t,
+      buyerRole: t.buyerRoleEn || t.buyerRole,
+      country: t.countryEn || t.country,
+      commodityPurchased: t.commodityPurchasedEn || t.commodityPurchased,
+      volumeAnnually: t.volumeAnnuallyEn || t.volumeAnnually,
+      comment: t.commentEn
+    };
+  }
+
   switch (t.id) {
     case 'test-1':
       return {
@@ -457,11 +554,35 @@ export function getLocalizedTestimonial(t: BuyerTestimonial, lang: string): Buye
 }
 
 export function getLocalizedGalleryItem(item: GalleryItem, lang: string): GalleryItem {
-  if (lang === 'id') {
-    return item;
+  const safeLang = (lang || 'en') as SupportedLanguage;
+  const formattedDate = formatLocalizedDate(
+    item.date && /^\d{4}-\d{2}-\d{2}/.test(item.date) ? item.date : undefined,
+    safeLang === 'ar'
+      ? item.dateAr || item.dateEn || item.date
+      : safeLang === 'id'
+        ? item.date
+        : item.dateEn || item.date,
+    safeLang
+  );
+
+  if (safeLang === 'id') {
+    return {
+      ...item,
+      date: formattedDate
+    };
   }
 
-  if (lang === 'ar') {
+  if (safeLang === 'ar') {
+    if (item.titleAr || item.descriptionAr) {
+      return {
+        ...item,
+        title: item.titleAr || item.titleEn || item.title,
+        location: item.locationAr || item.locationEn || item.location,
+        description: item.descriptionAr || item.descriptionEn || item.description,
+        date: formattedDate
+      };
+    }
+
     switch (item.id) {
       case 'gal-1':
         return {
@@ -500,11 +621,27 @@ export function getLocalizedGalleryItem(item: GalleryItem, lang: string): Galler
           tags: ['تصدير حاويات FCL', 'ميناء تانجونغ بريوك', 'امتصاص الرطوبة', 'شحن بحري دولي']
         };
       default:
-        return item;
+        return {
+          ...item,
+          title: item.titleEn || item.title,
+          location: item.locationEn || item.location,
+          description: item.descriptionEn || item.description,
+          date: formattedDate
+        };
     }
   }
 
-  // English & Default
+  // English & international locales: Supabase fields first, then legacy seed fallbacks
+  if (item.titleEn || item.descriptionEn) {
+    return {
+      ...item,
+      title: item.titleEn || item.title,
+      location: item.locationEn || item.location,
+      description: item.descriptionEn || item.description,
+      date: formattedDate
+    };
+  }
+
   switch (item.id) {
     case 'gal-1':
       return {
@@ -543,6 +680,43 @@ export function getLocalizedGalleryItem(item: GalleryItem, lang: string): Galler
         tags: ['FCL Export', 'Tanjung Priok', 'Moisture Absorbers', 'USA Shipping']
       };
     default:
-      return item;
+      return {
+        ...item,
+        date: formattedDate
+      };
   }
+}
+
+export function getLocalizedService(service: ServiceItem, lang: string): ServiceItem {
+  if (lang === 'id') return service;
+  if (lang === 'ar') {
+    return {
+      ...service,
+      title: service.titleAr || service.titleEn || service.title,
+      category: service.categoryAr || service.categoryEn || service.category,
+      summary: service.summaryAr || service.summaryEn || service.summary,
+      description: service.descriptionAr || service.descriptionEn || service.description
+    };
+  }
+  return {
+    ...service,
+    title: service.titleEn || service.title,
+    category: service.categoryEn || service.category,
+    summary: service.summaryEn || service.summary,
+    description: service.descriptionEn || service.description
+  };
+}
+
+export function getLocalizedPartner(partner: StrategicPartner, lang: string): StrategicPartner {
+  if (lang === 'id') return partner;
+  if (lang === 'ar') {
+    return {
+      ...partner,
+      description: partner.descriptionAr || partner.descriptionEn || partner.description
+    };
+  }
+  return {
+    ...partner,
+    description: partner.descriptionEn || partner.description
+  };
 }

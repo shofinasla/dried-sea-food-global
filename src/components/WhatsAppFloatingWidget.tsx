@@ -6,7 +6,7 @@ import { trackMetaEvent } from '../utils/analytics';
 
 export default function WhatsAppFloatingWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const { currentLang } = useTranslation();
+  const { currentLang, ui } = useTranslation();
 
   const getGreeting = () => {
     switch (currentLang) {
@@ -79,14 +79,14 @@ export default function WhatsAppFloatingWidget() {
                 <h4 className="text-xs font-bold text-slate-900">Trade Desk 24/7</h4>
                 <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Online & Ready for RFQ
+                  {ui.modals.waStatus}
                 </p>
               </div>
             </div>
             <button
               onClick={() => setIsOpen(false)}
               className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-              aria-label="Close"
+              aria-label={ui.common.close}
             >
               <X className="w-4 h-4" />
             </button>
@@ -95,8 +95,8 @@ export default function WhatsAppFloatingWidget() {
           <div className="py-3.5 px-3 bg-slate-50 rounded-2xl my-3 text-xs text-slate-700 leading-relaxed border border-slate-100">
             <p>{getGreeting()}</p>
             <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center gap-1.5 text-[10px] text-slate-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Official B2B Trade WhatsApp (+62 889-8558-2838)</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>{ui.modals.waOfficial} (+62 889-8558-2838)</span>
             </div>
           </div>
 
@@ -119,7 +119,7 @@ export default function WhatsAppFloatingWidget() {
               className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Chat via WhatsApp</span>
+              <span>{ui.modals.waChatBtn}</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-80" />
             </a>
             <a
@@ -138,7 +138,7 @@ export default function WhatsAppFloatingWidget() {
               className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-all cursor-pointer"
             >
               <Mail className="w-4 h-4 text-[#009bb3]" />
-              <span>Email Trade Desk</span>
+              <span>{ui.modals.waEmailBtn}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
             </a>
           </div>

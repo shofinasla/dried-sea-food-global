@@ -1,10 +1,12 @@
 import 'dotenv/config';
 import express, { Request as ExpressRequest, Response as ExpressResponse } from 'express';
+import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { handleApiRequest } from './worker/router';
 import { getSupabaseConfigStatus, getSupabaseServiceClient } from './worker/supabase';
 import { getArticles, getProducts } from './worker/supabase-data';
+import { buildRobotsTxt, buildSitemapXml } from './worker/sitemap';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -31,8 +33,11 @@ app.use((req: ExpressRequest, res: ExpressResponse, next) => {
 
 // ----------------------------------------------------
 // MULTILINGUAL INTERNATIONAL SEO 301 REDIRECTION MIDDLEWARE
-// Safe migration from ?lang= query params to /id/ and /ar/ subdirectories
+// Safe migration from ?lang= query params and canonical trailing slashes for all 11 locales
 // ----------------------------------------------------
+const NON_DEFAULT_LOCALE_CODES = ['id', 'zh', 'ja', 'ko', 'ar', 'es', 'fr', 'de', 'vi', 'ru'] as const;
+const ALL_LOCALE_CODES = ['en', ...NON_DEFAULT_LOCALE_CODES] as const;
+
 app.use((req: ExpressRequest, res: ExpressResponse, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return next();
@@ -52,43 +57,42 @@ app.use((req: ExpressRequest, res: ExpressResponse, next) => {
     return next();
   }
 
-  const langQuery = req.query.lang as string | undefined;
-  if (langQuery) {
+  const langQuery = typeof req.query.lang === 'string' ? req.query.lang.trim().toLowerCase() : undefined;
+  if (langQuery && (ALL_LOCALE_CODES as readonly string[]).includes(langQuery)) {
     const cleanQuery = { ...req.query };
     delete cleanQuery.lang;
     const remainingQueryString = new URLSearchParams(cleanQuery as Record<string, string>).toString();
     const querySuffix = remainingQueryString ? `?${remainingQueryString}` : '';
 
-    let cleanSubPath = reqPath.replace(/^\/(ar|id|en)(\/|$)/, '/');
-    if (cleanSubPath === '/') cleanSubPath = '';
+    let cleanSubPath = reqPath.replace(
+      /^\/(en|id|zh|ja|ko|ar|es|fr|de|vi|ru)(?=\/|$)/i,
+      ''
+    );
+    if (!cleanSubPath.startsWith('/')) {
+      cleanSubPath = `/${cleanSubPath}`;
+    }
 
-    if (langQuery === 'ar') {
-      return res.redirect(301, `/ar${cleanSubPath ? cleanSubPath : '/'}${querySuffix}`);
-    }
-    if (langQuery === 'id') {
-      return res.redirect(301, `/id${cleanSubPath ? cleanSubPath : '/'}${querySuffix}`);
-    }
     if (langQuery === 'en') {
-      return res.redirect(301, `/${cleanSubPath ? cleanSubPath.replace(/^\//, '') : ''}${querySuffix}`);
+      return res.redirect(301, `${cleanSubPath}${querySuffix}`);
     }
-    return res.redirect(301, `${reqPath}${querySuffix}`);
+    if (cleanSubPath === '/') {
+      return res.redirect(301, `/${langQuery}/${querySuffix}`);
+    }
+    return res.redirect(301, `/${langQuery}${cleanSubPath}${querySuffix}`);
   }
 
-  if (reqPath === '/ar') {
+  const bareNonDefaultMatch = reqPath.match(/^\/(id|zh|ja|ko|ar|es|fr|de|vi|ru)$/i);
+  if (bareNonDefaultMatch) {
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-    return res.redirect(301, `/ar/${qs}`);
-  }
-  if (reqPath === '/id') {
-    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-    return res.redirect(301, `/id/${qs}`);
+    return res.redirect(301, `/${bareNonDefaultMatch[1].toLowerCase()}/${qs}`);
   }
 
   if (reqPath === '/en' || reqPath === '/en/') {
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     return res.redirect(301, `/${qs}`);
   }
-  if (reqPath.startsWith('/en/')) {
-    const cleanSub = reqPath.slice(3);
+  if (/^\/en\//i.test(reqPath)) {
+    const cleanSub = reqPath.slice(3) || '/';
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     return res.redirect(301, `${cleanSub}${qs}`);
   }
@@ -101,127 +105,28 @@ app.use((req: ExpressRequest, res: ExpressResponse, next) => {
 // ----------------------------------------------------
 app.get('/robots.txt', (_req: ExpressRequest, res: ExpressResponse) => {
   res.type('text/plain');
-  res.send(`User-agent: *
-Allow: /
-Allow: /id/
-Allow: /ar/
-Allow: /company
-Allow: /partners
-Disallow: /admin
-Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /api/cms/
-
-User-agent: Googlebot
-Allow: /
-Allow: /id/
-Allow: /ar/
-Allow: /company
-Allow: /partners
-Disallow: /admin
-Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /api/cms/
-
-Sitemap: https://www.driedseafoodglobal.com/sitemap.xml
-`);
+  res.send(buildRobotsTxt());
 });
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 app.get('/sitemap.xml', async (_req: ExpressRequest, res: ExpressResponse) => {
   res.type('application/xml');
-  const lastMod = new Date().toISOString().split('T')[0];
 
-  let dynamicUrlsXml = '';
+  let products: Awaited<ReturnType<typeof getProducts>> = [];
+  let articles: Awaited<ReturnType<typeof getArticles>> = [];
   try {
     const status = await getSupabaseConfigStatus(process.env);
     if (status.configured) {
       const supabase = await getSupabaseServiceClient(process.env);
-      const [products, articles] = await Promise.all([
+      [products, articles] = await Promise.all([
         getProducts(supabase, { includeDrafts: false }),
         getArticles(supabase, { includeDrafts: false })
       ]);
-
-      const productUrls = products
-        .map((p) => {
-          const slug = encodeURIComponent(p.slug || p.id);
-          return `
-  <url>
-    <loc>${escapeXml(`https://www.driedseafoodglobal.com/products/${slug}`)}</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-        })
-        .join('');
-
-      const articleUrls = articles
-        .map((a) => {
-          const slug = encodeURIComponent(a.slug || a.id);
-          return `
-  <url>
-    <loc>${escapeXml(`https://www.driedseafoodglobal.com/insights/${slug}`)}</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
-        })
-        .join('');
-
-      dynamicUrlsXml = `${productUrls}${articleUrls}`;
     }
   } catch (err) {
     console.warn('Sitemap dynamic enrichment skipped:', err);
   }
 
-  const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>https://www.driedseafoodglobal.com/</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.driedseafoodglobal.com/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.driedseafoodglobal.com/" />
-    <xhtml:link rel="alternate" hreflang="id" href="https://www.driedseafoodglobal.com/id/" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.driedseafoodglobal.com/ar/" />
-  </url>
-  <url>
-    <loc>https://www.driedseafoodglobal.com/id/</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://www.driedseafoodglobal.com/ar/</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://www.driedseafoodglobal.com/company</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.driedseafoodglobal.com/partners</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>${dynamicUrlsXml}
-</urlset>`;
-
-  res.send(sitemapContent);
+  res.send(buildSitemapXml(products, articles));
 });
 
 // ----------------------------------------------------
@@ -307,7 +212,10 @@ async function startServer() {
       });
       app.use(vite.middlewares);
     } else {
-      const distPath = path.join(process.cwd(), 'dist');
+      const clientDist = path.join(process.cwd(), 'dist', 'client');
+      const distPath = fs.existsSync(path.join(clientDist, 'index.html'))
+        ? clientDist
+        : path.join(process.cwd(), 'dist');
       app.use(express.static(distPath));
       app.get('*', (_req: ExpressRequest, res: ExpressResponse) => {
         res.sendFile(path.join(distPath, 'index.html'));

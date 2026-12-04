@@ -2,9 +2,21 @@
 User-agent: *
 Allow: /
 Allow: /id/
+Allow: /zh/
+Allow: /ja/
+Allow: /ko/
 Allow: /ar/
-Allow: /company
+Allow: /es/
+Allow: /fr/
+Allow: /de/
+Allow: /vi/
+Allow: /ru/
+Allow: /products
+Allow: /insights
+Allow: /about
 Allow: /partners
+Disallow: /admin
+Disallow: /admin/
 Disallow: /api/admin/
 Disallow: /api/cms/
 
@@ -12,9 +24,19 @@ Disallow: /api/cms/
 User-agent: Googlebot
 Allow: /
 Allow: /id/
+Allow: /zh/
+Allow: /ja/
+Allow: /ko/
 Allow: /ar/
-Allow: /company
-Allow: /partners
+Allow: /es/
+Allow: /fr/
+Allow: /de/
+Allow: /vi/
+Allow: /ru/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/admin/
+Disallow: /api/cms/
 
 # Sitemaps
 Sitemap: https://www.driedseafoodglobal.com/sitemap.xml

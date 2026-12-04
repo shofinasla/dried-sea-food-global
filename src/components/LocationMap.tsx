@@ -11,8 +11,10 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { OFFICE_LOCATIONS } from '../data/initialData';
+import { useTranslation } from '../i18n/LanguageContext';
 
 export default function LocationMap() {
+  const { ui } = useTranslation();
   const selectedOffice = OFFICE_LOCATIONS[0];
 
   return (
@@ -23,13 +25,13 @@ export default function LocationMap() {
         <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-2.5 shadow-2xs">
             <MapPin className="w-3.5 h-3.5 text-[#009bb3]" />
-            <span>KANTOR PUSAT & SENTRA PENGERINGAN</span>
+            <span>{ui.location.badge}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight uppercase font-sans">
-            Peta Lokasi Kantor Pusat
+            {ui.location.title}
           </h2>
           <p className="mt-2 text-slate-600 text-xs sm:text-sm">
-            Kunjungi kantor pusat dan sentra pengeringan terstandarisasi kami di Demak, Jawa Tengah.
+            {ui.location.subtitle}
           </p>
         </div>
 
@@ -41,7 +43,7 @@ export default function LocationMap() {
             <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-600">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#009bb3] animate-ping" />
-                <span className="font-bold text-slate-900">Live GPS Coordinates:</span>
+                <span className="font-bold text-slate-900">{ui.location.liveGps}</span>
                 <span className="font-mono text-[#009bb3] font-bold">
                   {selectedOffice.coordinates.lat.toFixed(6)}, {selectedOffice.coordinates.lng.toFixed(6)}
                 </span>
@@ -84,7 +86,7 @@ export default function LocationMap() {
                   className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#009bb3] to-[#519992] hover:opacity-95 text-white font-bold px-3.5 py-2 rounded-full text-xs shadow-md transition-transform transform hover:scale-105 cursor-pointer"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>Buka di Google Maps</span>
+                  <span>{ui.location.openMaps}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
@@ -100,7 +102,7 @@ export default function LocationMap() {
                 </span>
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Global Headquarters
+                  {ui.location.hqBadge}
                 </span>
               </div>
 
@@ -108,14 +110,14 @@ export default function LocationMap() {
                 {selectedOffice.city}
               </h3>
               <p className="text-slate-500 text-xs font-mono mb-6">
-                Kode Pos: {selectedOffice.postalCode} • Zona Waktu: {selectedOffice.timeZone}
+                {ui.location.postalCode} {selectedOffice.postalCode} • {ui.location.timeZone} {selectedOffice.timeZone}
               </p>
 
               <div className="space-y-4 text-sm text-slate-700">
                 <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
                   <MapPin className="w-5 h-5 text-[#009bb3] shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs text-slate-500 block font-semibold">Alamat Lengkap Kantor:</span>
+                    <span className="text-xs text-slate-500 block font-semibold">{ui.location.addressLabel}</span>
                     <span className="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">{selectedOffice.address}</span>
                   </div>
                 </div>
@@ -123,7 +125,7 @@ export default function LocationMap() {
                 <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
                   <Clock className="w-5 h-5 text-[#009bb3] shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs text-slate-500 block font-semibold">Jam Operasional Layanan:</span>
+                    <span className="text-xs text-slate-500 block font-semibold">{ui.location.hoursLabel}</span>
                     <span className="text-xs sm:text-sm font-medium text-slate-800">{selectedOffice.hours}</span>
                   </div>
                 </div>
@@ -132,7 +134,7 @@ export default function LocationMap() {
                   <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs">
                     <Phone className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[11px] text-slate-500 block font-semibold">Telepon Kantor:</span>
+                      <span className="text-[11px] text-slate-500 block font-semibold">{ui.location.phoneLabel}</span>
                       <a href={`tel:${selectedOffice.phone}`} className="text-xs font-bold text-slate-800 hover:text-[#009bb3]">
                         {selectedOffice.phone}
                       </a>
@@ -142,7 +144,7 @@ export default function LocationMap() {
                   <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs">
                     <Mail className="w-4 h-4 text-[#009bb3] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[11px] text-slate-500 block font-semibold">Email Kantor:</span>
+                      <span className="text-[11px] text-slate-500 block font-semibold">{ui.location.emailLabel}</span>
                       <a href={`mailto:${selectedOffice.email}`} className="text-xs font-bold text-slate-800 hover:text-[#009bb3] truncate block max-w-[150px]">
                         {selectedOffice.email}
                       </a>
@@ -154,8 +156,8 @@ export default function LocationMap() {
 
             {/* Verification Tag */}
             <div className="pt-4 border-t border-slate-200/80 flex items-center gap-2 text-xs text-[#009bb3] font-semibold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Lokasi Terverifikasi KKP RI &amp; Karantina Mutu Perikanan</span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{ui.location.verifiedTag}</span>
             </div>
           </div>
 

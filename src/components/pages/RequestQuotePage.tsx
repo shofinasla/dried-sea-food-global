@@ -1,22 +1,17 @@
-import React, { useState } from 'react';
-import { 
-  Mail, 
-  Send, 
-  ShieldCheck, 
-  CheckCircle2, 
-  Phone, 
-  MessageSquare, 
-  Building2, 
-  Globe2, 
-  Package, 
-  Clock, 
-  FileText,
-  AlertCircle,
-  HelpCircle,
-  Sparkles
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Mail,
+  Send,
+  ShieldCheck,
+  CheckCircle2,
+  Phone,
+  MessageSquare,
+  Building2,
+  AlertCircle
 } from 'lucide-react';
 import { ExportCommodity } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { getLocalizedCommodity } from '../../utils/localizedData';
 import { trackMetaEvent } from '../../utils/analytics';
 
 interface RequestQuotePageProps {
@@ -24,17 +19,22 @@ interface RequestQuotePageProps {
   isSampleMode?: boolean;
   products: ExportCommodity[];
   onNavigateHome: () => void;
-  onNavigateProducts: () => void;
+  onNavigateProducts?: () => void;
 }
 
 export default function RequestQuotePage({
   initialCommodity = '',
   isSampleMode = false,
   products,
-  onNavigateHome,
-  onNavigateProducts
+  onNavigateHome
 }: RequestQuotePageProps) {
-  const { t } = useTranslation();
+  const { currentLang, ui } = useTranslation();
+  const q = ui.quotePage;
+
+  const localizedProducts = useMemo(
+    () => products.map((p) => getLocalizedCommodity(p, currentLang)),
+    [products, currentLang]
+  );
 
   const [inquiryType, setInquiryType] = useState<string>(
     isSampleMode ? 'Product Sample Request' : 'Price Quotation (RFQ)'
@@ -44,24 +44,49 @@ export default function RequestQuotePage({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [country, setCountry] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState(initialCommodity || 'Super White Anchovy / Teri Nasi Belawan Grade AAA');
+  const [selectedProduct, setSelectedProduct] = useState(
+    initialCommodity || localizedProducts[0]?.name || 'Super White Anchovy / Teri Nasi Belawan Grade AAA'
+  );
   const [quantity, setQuantity] = useState('');
-  const [packaging, setPackaging] = useState('10 Kg Export Master Carton');
+  const [packaging, setPackaging] = useState(q.pkgOptions[0] || '10 Kg Export Master Carton (Bulk)');
   const [destinationPort, setDestinationPort] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [message, setMessage] = useState('');
-  const [honeypot, setHoneypot] = useState(''); // anti-spam bot trap
+  const [honeypot, setHoneypot] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    setInquiryType(isSampleMode ? 'Product Sample Request' : 'Price Quotation (RFQ)');
+  }, [isSampleMode]);
+
+  useEffect(() => {
+    if (initialCommodity) {
+      setSelectedProduct(initialCommodity);
+    }
+  }, [initialCommodity]);
+
+  const handleProductChange = (val: string) => {
+    setSelectedProduct(val);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (val) {
+        url.searchParams.set('commodity', val);
+      } else {
+        url.searchParams.delete('commodity');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (honeypot) return; // Silent discard bot
+    if (honeypot) return;
 
     if (!name.trim() || !company.trim() || !email.trim() || !phone.trim() || !country.trim()) {
-      setErrorMessage('Please complete all required fields (*).');
+      setErrorMessage(q.requiredError);
       return;
     }
 
@@ -99,7 +124,6 @@ export default function RequestQuotePage({
         setSubmittedSuccess(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        // Track Meta Pixel Lead & Contact
         trackMetaEvent('Lead', {
           content_name: selectedProduct || 'B2B Export RFQ',
           content_category: inquiryType || 'Request for Quotation (RFQ)',
@@ -112,7 +136,7 @@ export default function RequestQuotePage({
       } else {
         setErrorMessage(data.error || 'Unable to transmit quotation request. Please check your connection or contact our WhatsApp export desk directly.');
       }
-    } catch (err: any) {
+    } catch {
       setErrorMessage('Connection error. Please contact our direct export desk via WhatsApp: +62 889-8558-2838');
     } finally {
       setIsSubmitting(false);
@@ -129,27 +153,25 @@ export default function RequestQuotePage({
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <nav className="flex items-center gap-2 text-xs text-slate-500 mb-4 font-medium" aria-label="Breadcrumb">
-            <button onClick={onNavigateHome} className="hover:text-[#009bb3] transition-colors">
-              Home
+            <button type="button" onClick={onNavigateHome} className="hover:text-[#009bb3] transition-colors cursor-pointer">
+              {ui.common.home}
             </button>
             <span>/</span>
             <span className="text-slate-900 font-semibold">
-              {inquiryType === 'Product Sample Request' ? 'Sample Request' : 'Request a Quote'}
+              {inquiryType === 'Product Sample Request' ? q.breadcrumbSample : q.breadcrumbRfq}
             </span>
           </nav>
 
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-3">
               <Mail className="w-3.5 h-3.5" />
-              <span>Direct Export Commercial Desk</span>
+              <span>{q.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-serif-display">
-              {inquiryType === 'Product Sample Request'
-                ? 'Request Quality Export Samples'
-                : 'Request an Official B2B Export Quotation (RFQ)'}
+              {inquiryType === 'Product Sample Request' ? q.titleSample : q.titleRfq}
             </h1>
             <p className="mt-3 text-base text-slate-600 leading-relaxed">
-              Submit your commodity specifications, volume requirements, and destination port. Our export logistics team will prepare a formal Proforma Invoice (PI) and freight schedule within 24 business hours.
+              {q.subtitle}
             </p>
           </div>
         </div>
@@ -162,18 +184,18 @@ export default function RequestQuotePage({
               <CheckCircle2 className="w-10 h-10" />
             </div>
             <h2 className="text-2xl font-black text-slate-900 font-serif-display">
-              Quotation Request Transmitted Successfully
+              {q.successTitle}
             </h2>
             <p className="text-xs text-slate-600 mt-3 leading-relaxed">
-              Thank you, <strong>{name}</strong> from <strong>{company}</strong>. Your inquiry has been registered with our international trade desk (PT Samdura Bara Persada). A representative will contact your business email (<strong>{email}</strong>) and WhatsApp within 24 hours.
+              {name} ({company}) — {email}
             </p>
 
             <div className="mt-8 p-4 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-700 space-y-2 text-left">
-              <div className="font-bold text-slate-900 border-b border-slate-200 pb-1">Submission Summary</div>
-              <div>• <strong>Commodity:</strong> {selectedProduct}</div>
-              <div>• <strong>Volume / Units:</strong> {quantity || 'Standard MOQ'}</div>
-              <div>• <strong>Destination Port:</strong> {destinationPort || country}</div>
-              <div>• <strong>Packaging:</strong> {packaging}</div>
+              <div className="font-bold text-slate-900 border-b border-slate-200 pb-1">{q.successSummary}</div>
+              <div>• <strong>{q.selectCommodity.replace('*', '').trim()}:</strong> {selectedProduct}</div>
+              <div>• <strong>{q.estVolume.replace('*', '').trim()}:</strong> {quantity || 'Standard MOQ'}</div>
+              <div>• <strong>{q.targetPort}:</strong> {destinationPort || country}</div>
+              <div>• <strong>{q.pkgPref}:</strong> {packaging}</div>
             </div>
 
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -189,18 +211,19 @@ export default function RequestQuotePage({
                 }}
                 className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-md"
               >
-                Chat Instant WhatsApp Export Desk
+                {q.waDeskBtn}
               </a>
               <button
+                type="button"
                 onClick={() => {
                   setSubmittedSuccess(false);
                   setName('');
                   setQuantity('');
                   setMessage('');
                 }}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer"
               >
-                Submit Another Request
+                {q.anotherBtn}
               </button>
             </div>
           </div>
@@ -208,34 +231,34 @@ export default function RequestQuotePage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Left Form (8 Cols) */}
             <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm">
-              <div className="flex items-center justify-between pb-6 border-b border-slate-100 mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-100 mb-6">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">Commercial Inquiry Form</h3>
-                  <p className="text-xs text-slate-500">Fields marked with an asterisk (*) are mandatory.</p>
+                  <h3 className="text-lg font-bold text-slate-900">{q.formTitle}</h3>
+                  <p className="text-xs text-slate-500">{q.mandatoryNote}</p>
                 </div>
                 {/* Mode Selector */}
                 <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => setInquiryType('Price Quotation (RFQ)')}
-                    className={`px-3 py-1.5 rounded-lg transition ${
+                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                       inquiryType === 'Price Quotation (RFQ)'
                         ? 'bg-white text-slate-900 shadow-sm font-bold'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Price Quote (RFQ)
+                    {q.quoteBtn}
                   </button>
                   <button
                     type="button"
                     onClick={() => setInquiryType('Product Sample Request')}
-                    className={`px-3 py-1.5 rounded-lg transition ${
+                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                       inquiryType === 'Product Sample Request'
                         ? 'bg-white text-slate-900 shadow-sm font-bold'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Request Sample
+                    {q.sampleBtn}
                   </button>
                 </div>
               </div>
@@ -248,12 +271,12 @@ export default function RequestQuotePage({
               )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Honeypot hidden input for bots */}
+                {/* Honeypot */}
                 <div className="hidden" aria-hidden="true">
                   <input
                     type="text"
                     value={honeypot}
-                    onChange={e => setHoneypot(e.target.value)}
+                    onChange={(e) => setHoneypot(e.target.value)}
                     tabIndex={-1}
                     autoComplete="off"
                   />
@@ -261,40 +284,40 @@ export default function RequestQuotePage({
 
                 {/* Section 1: Contact Information */}
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 text-[#009bb3]">
-                    1. Contact & Corporate Information
+                  <h4 className="text-xs font-bold text-[#009bb3] uppercase tracking-wider mb-3">
+                    {q.sec1Title}
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.fullName}</label>
                       <input
                         type="text"
                         value={name}
-                        onChange={e => setName(e.target.value)}
-                        placeholder="e.g. Robert Zhang / Sarah Al-Mansoor"
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Robert Zhang / Sarah Al-Mansoor"
                         required
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Company / Importer Name *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.companyName}</label>
                       <input
                         type="text"
                         value={company}
-                        onChange={e => setCompany(e.target.value)}
-                        placeholder="e.g. Pacific Seafood Wholesale Ltd."
+                        onChange={(e) => setCompany(e.target.value)}
+                        placeholder="Pacific Seafood Wholesale Ltd."
                         required
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Business Email *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.businessEmail}</label>
                       <input
                         type="email"
                         value={email}
-                        onChange={e => setEmail(e.target.value)}
+                        onChange={(e) => setEmail(e.target.value)}
                         placeholder="purchasing@company.com"
                         required
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
@@ -302,11 +325,11 @@ export default function RequestQuotePage({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">WhatsApp / Phone Number *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.phoneWhatsapp}</label>
                       <input
                         type="tel"
                         value={phone}
-                        onChange={e => setPhone(e.target.value)}
+                        onChange={(e) => setPhone(e.target.value)}
                         placeholder="+852 9123 4567 / +971 50 123 4567"
                         required
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
@@ -314,12 +337,12 @@ export default function RequestQuotePage({
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Destination Country *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.destCountry}</label>
                       <input
                         type="text"
                         value={country}
-                        onChange={e => setCountry(e.target.value)}
-                        placeholder="e.g. Hong Kong, Singapore, UAE, United States, Japan"
+                        onChange={(e) => setCountry(e.target.value)}
+                        placeholder="Hong Kong, Singapore, UAE, Japan, USA"
                         required
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
@@ -329,87 +352,91 @@ export default function RequestQuotePage({
 
                 {/* Section 2: Commodity & Volume */}
                 <div className="pt-4 border-t border-slate-100">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 text-[#009bb3]">
-                    2. Product & Logistics Requirements
+                  <h4 className="text-xs font-bold text-[#009bb3] uppercase tracking-wider mb-3">
+                    {q.sec2Title}
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Select Commodity *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.selectCommodity}</label>
                       <select
                         value={selectedProduct}
-                        onChange={e => setSelectedProduct(e.target.value)}
+                        onChange={(e) => handleProductChange(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       >
-                        {products.map(p => (
+                        {initialCommodity &&
+                          !localizedProducts.some((p) => p.name === initialCommodity) && (
+                            <option value={initialCommodity}>{initialCommodity}</option>
+                          )}
+                        {localizedProducts.map((p) => (
                           <option key={p.id} value={p.name}>
                             {p.name}
                           </option>
                         ))}
                         <option value="Consolidated Mixed Dried Seafood Container">
-                          Consolidated Mixed Container (Anchovy + Squid + Shrimp)
+                          {q.consolidatedOption}
                         </option>
                         <option value="Custom Marine Commodity / Sourcing Inquiry">
-                          Custom Sourcing Inquiry / Other
+                          {q.customOption}
                         </option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Estimated Required Volume *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.estVolume}</label>
                       <input
                         type="text"
                         value={quantity}
-                        onChange={e => setQuantity(e.target.value)}
-                        placeholder="e.g. 500 Kg (Sample/LCL), 1x20ft FCL (12 MT), 1x40ft FCL"
+                        onChange={(e) => setQuantity(e.target.value)}
+                        placeholder="500 Kg (LCL), 1x20ft FCL (12 MT)"
                         required
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Packaging Preference</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.pkgPref}</label>
                       <select
                         value={packaging}
-                        onChange={e => setPackaging(e.target.value)}
+                        onChange={(e) => setPackaging(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       >
-                        <option value="10 Kg Export Master Carton (Bulk)">10 Kg Export Master Carton (Bulk)</option>
-                        <option value="20 Kg Export Master Carton (Bulk)">20 Kg Export Master Carton (Bulk)</option>
-                        <option value="Retail Vacuum Pouch 250g / 500g">Retail Vacuum Pouch 250g / 500g</option>
-                        <option value="Private Label OEM Packaging (Custom Branding)">Private Label OEM Packaging (Custom Branding)</option>
-                        <option value="Priority Air Cargo Moisture-Proof Pack">Priority Air Cargo Moisture-Proof Pack</option>
+                        {q.pkgOptions.map((opt, idx) => (
+                          <option key={idx} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Target Port of Discharge</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.targetPort}</label>
                       <input
                         type="text"
                         value={destinationPort}
-                        onChange={e => setDestinationPort(e.target.value)}
-                        placeholder="e.g. Port of Singapore, Jebel Ali, Los Angeles"
+                        onChange={(e) => setDestinationPort(e.target.value)}
+                        placeholder="Singapore, Jebel Ali, Los Angeles"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Target Shipment Schedule</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.targetSchedule}</label>
                       <input
                         type="text"
                         value={targetDate}
-                        onChange={e => setTargetDate(e.target.value)}
-                        placeholder="e.g. Immediate dispatch, Next month, Quarterly contract"
+                        onChange={(e) => setTargetDate(e.target.value)}
+                        placeholder="Immediate dispatch / Monthly contract"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Additional Specifications / Quality Notes</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">{q.additionalSpecs}</label>
                       <textarea
                         value={message}
-                        onChange={e => setMessage(e.target.value)}
+                        onChange={(e) => setMessage(e.target.value)}
                         rows={4}
-                        placeholder="Describe target moisture percentage, size grading tolerance, L/C conditions, or special quarantine test requirements..."
+                        placeholder={q.specsPlaceholder}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3]"
                       />
                     </div>
@@ -419,19 +446,19 @@ export default function RequestQuotePage({
                 <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-2 text-xs text-slate-500">
                     <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>256-bit TLS encrypted & strictly confidential trade inquiry.</span>
+                    <span>{q.tlsNote}</span>
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#009bb3] hover:bg-[#0d8a9e] text-white font-bold text-xs transition shadow-lg shadow-[#009bb3]/30 flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#009bb3] hover:bg-[#0d8a9e] text-white font-bold text-xs transition shadow-lg shadow-[#009bb3]/30 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? (
-                      <span>Transmitting Inquiry...</span>
+                      <span>{q.submittingBtn}</span>
                     ) : (
                       <>
-                        <span>Submit Quotation Request</span>
+                        <span>{q.submitBtn}</span>
                         <Send className="w-3.5 h-3.5" />
                       </>
                     )}
@@ -442,15 +469,14 @@ export default function RequestQuotePage({
 
             {/* Right Side Support Card (4 Cols) */}
             <div className="lg:col-span-4 space-y-6">
-              {/* Direct Export Desk Card */}
               <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#009bb3] uppercase tracking-wider">
                   <Phone className="w-4 h-4" />
-                  <span>Direct Export Desk</span>
+                  <span>{q.deskBadge}</span>
                 </div>
-                <h4 className="text-base font-bold text-slate-900">Need Immediate Commercial Assistance?</h4>
+                <h4 className="text-base font-bold text-slate-900">{q.deskTitle}</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Our bilingual trade officers assist wholesale buyers across multiple timezones. Connect directly via official WhatsApp.
+                  {q.deskDesc}
                 </p>
 
                 <a
@@ -466,30 +492,29 @@ export default function RequestQuotePage({
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>WhatsApp Export Desk (+62 889-8558-2838)</span>
+                  <span>{q.waBtn}</span>
                 </a>
 
                 <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span>Export Desk:</span>
-                    <strong className="text-slate-800">Mon - Sat (08:00 - 18:00 WIB / UTC+7)</strong>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{q.deskHoursLabel}</span>
+                    <strong className="text-slate-800">{q.deskHoursVal}</strong>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span>Corporate Email:</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{q.corpEmailLabel}</span>
                     <strong className="text-slate-800">sales@driedseafoodglobal.com</strong>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span>Response Time:</span>
-                    <strong className="text-emerald-700">&lt; 24 Business Hours</strong>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{q.respTimeLabel}</span>
+                    <strong className="text-emerald-700">{q.respTimeVal}</strong>
                   </div>
                 </div>
               </div>
 
-              {/* Verified Legal Identity */}
               <div className="bg-slate-900 text-white rounded-3xl p-6 shadow-xl space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-wider">
                   <Building2 className="w-4 h-4" />
-                  <span>Verified Legal Entity</span>
+                  <span>{q.legalBadge}</span>
                 </div>
                 <h4 className="text-sm font-bold font-serif-display">PT Samdura Bara Persada</h4>
                 <p className="text-xs text-slate-300 leading-relaxed">

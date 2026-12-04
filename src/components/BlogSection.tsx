@@ -16,8 +16,10 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { BlogPost } from '../types';
-import { useTranslation } from '../i18n/LanguageContext';
+import { useTranslation, buildLocalizedPath } from '../i18n/LanguageContext';
+import { formatLocalizedDate } from '../i18n/config';
 import { getCategoryLabel } from '../i18n/categoryLabels';
+import { getLocalizedArticle } from '../utils/localizedData';
 
 interface BlogSectionProps {
   posts: BlogPost[];
@@ -27,7 +29,7 @@ interface BlogSectionProps {
 }
 
 export default function BlogSection({ posts, onAddComment, onNavigateInsights }: BlogSectionProps) {
-  const { currentLang } = useTranslation();
+  const { currentLang, ui } = useTranslation();
   const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
 
   // Comment input form inside modal
@@ -40,19 +42,18 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
   // Slider reference for bottom 4 articles
   const sliderRef = useRef<HTMLDivElement>(null);
 
-  const isIndonesian = currentLang === 'id';
-  const isArabic = currentLang === 'ar';
-
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
 
+  const localizedPosts = (posts || []).map((p) => getLocalizedArticle(p, currentLang));
+
   // Top featured article
-  const latestPost = posts[0] || null;
+  const latestPost = localizedPosts[0] || null;
   // Next 4 articles for the horizontal slidebar
-  const otherPosts = posts.slice(1, 5).length > 0 ? posts.slice(1, 5) : posts.slice(0, 4);
+  const otherPosts = localizedPosts.slice(1, 5).length > 0 ? localizedPosts.slice(1, 5) : localizedPosts.slice(0, 4);
 
   const activeModalPost = selectedPost
-    ? posts.find((p) => p.id === selectedPost.id) || selectedPost
+    ? localizedPosts.find((p) => p.id === selectedPost.id) || getLocalizedArticle(selectedPost, currentLang)
     : null;
 
   const scrollSlider = (direction: 'left' | 'right') => {
@@ -83,7 +84,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
       setCommentEmail('');
       setTimeout(() => setCommentSubmitted(false), 4000);
     } catch (err: any) {
-      setCommentError(err?.message || 'Gagal menyimpan komentar.');
+      setCommentError(err?.message || 'Failed to save comment.');
     } finally {
       setCommentSubmitting(false);
     }
@@ -99,7 +100,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
     if (onNavigateInsights) {
       onNavigateInsights();
     } else {
-      window.location.href = '/insights';
+      window.location.href = buildLocalizedPath(currentLang, '/insights');
     }
   };
 
@@ -111,13 +112,13 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
         <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-2.5 shadow-2xs">
             <BookOpen className="w-3.5 h-3.5 text-[#009bb3]" />
-            <span>MARKET INTELLIGENCE &amp; TRADE GUIDES</span>
+            <span>{ui.blog.badge}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight uppercase font-sans">
-            Blog &amp; Wawasan Ekspor Hasil Laut
+            {ui.blog.title}
           </h2>
           <p className="mt-2 text-slate-600 text-xs sm:text-sm leading-relaxed">
-            Panduan mendalam mengenai standar kualitas ekspor ikan asin, kepatuhan karantina internasional BKIPM, teknologi pengeringan higienis, serta peluang pasar diaspora di Asia &amp; Amerika.
+            {ui.blog.subtitle}
           </p>
         </div>
 
@@ -129,10 +130,10 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
             <div className="flex items-center justify-between gap-3 mb-2.5 sm:mb-3">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#009bb3]">
                 <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500 animate-pulse" />
-                <span>{isIndonesian ? 'ARTIKEL TERBARU' : isArabic ? 'أحدث مقال تحليلي' : 'LATEST FEATURED ARTICLE'}</span>
+                <span>{ui.blog.latestArticle}</span>
               </div>
               <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-                {latestPost.publishedAt}
+                {formatLocalizedDate(latestPost.publishedAt, latestPost.publishedAt || '', currentLang)}
               </span>
             </div>
 
@@ -164,7 +165,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                     {latestPost.readTime}
                   </span>
                   <span>•</span>
-                  <span className="text-slate-400">{latestPost.publishedAt}</span>
+                  <span className="text-slate-400">{formatLocalizedDate(latestPost.publishedAt, latestPost.publishedAt || '', currentLang)}</span>
                 </div>
 
                 <h3 className="text-sm sm:text-xl lg:text-2xl font-black text-slate-950 group-hover:text-[#009bb3] transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
@@ -190,7 +191,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                   </div>
 
                   <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#009bb3] text-white text-[11px] font-bold group-hover:bg-[#0d8a9e] transition-colors shrink-0 shadow-2xs">
-                    <span>{isIndonesian ? 'Baca' : isArabic ? 'اقرأ' : 'Read'}</span>
+                    <span>{ui.common.readBtn}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -210,10 +211,10 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
           <div className="flex items-center justify-between gap-4 mb-3 sm:mb-4">
             <div>
               <div className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                {isIndonesian ? 'EKSPLORASI WAWASAN LAINNYA' : isArabic ? 'مقالات إضافية' : 'MORE TRADE ARTICLES'}
+                {ui.blog.moreArticles}
               </div>
               <h3 className="text-sm sm:text-lg font-black text-slate-900">
-                {isIndonesian ? 'Koleksi Artikel & Panduan Terpilih' : isArabic ? 'دليل ورؤى تصدير الأسماك' : 'Selected Industry Insights'}
+                {ui.blog.selectedInsights}
               </h3>
             </div>
 
@@ -285,8 +286,8 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                   <div className="pt-1.5 sm:border-t sm:border-slate-200 flex items-center justify-between text-[10px] text-slate-400">
                     <span className="truncate max-w-[110px] sm:max-w-[130px]">{post.author.name}</span>
                     <span className="text-[#009bb3] font-bold inline-flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform shrink-0">
-                      <span>Baca</span>
-                      <ChevronRight className="w-3 h-3" />
+                      <span>{ui.common.readBtn}</span>
+                      <ChevronRight className="w-3 h-3 rtl:rotate-180" />
                     </span>
                   </div>
                 </div>
@@ -304,14 +305,8 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
             id="btn-view-all-articles"
             className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-slate-100 hover:bg-[#009bb3] text-slate-800 hover:text-white border border-slate-200 font-bold text-xs sm:text-sm shadow-2xs hover:shadow-xs transition-all cursor-pointer group"
           >
-            <span>
-              {isIndonesian
-                ? `Lihat Semua Artikel & Panduan Ekspor (${posts.length} Artikel)`
-                : isArabic
-                ? `عرض جميع المقالات والأدلة (${posts.length} مقالات)`
-                : `View All Articles & Market Intelligence (${posts.length} Articles)`}
-            </span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <span>{ui.blog.viewAllArticles(localizedPosts.length)}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform rtl:rotate-180" />
           </button>
         </div>
 
@@ -365,7 +360,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                   <div className="flex items-center gap-2 text-slate-500 text-[11px]">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-[#009bb3]" />
-                      {activeModalPost.publishedAt}
+                      {formatLocalizedDate(activeModalPost.publishedAt, activeModalPost.publishedAt || '', currentLang)}
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
@@ -397,7 +392,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-                  <span>{copiedLink ? 'Link Tersalin!' : 'Bagikan'}</span>
+                  <span>{copiedLink ? ui.common.linkCopied : ui.common.share}</span>
                 </button>
               </div>
 
@@ -406,7 +401,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-[#009bb3]" />
                   <h3 className="text-base font-bold text-slate-900">
-                    Diskusi &amp; Tanggapan Pembeli ({activeModalPost.comments?.length || 0})
+                    {ui.blog.discussionTitle(activeModalPost.comments?.length || 0)}
                   </h3>
                 </div>
 
@@ -417,26 +412,26 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                       <div key={c.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-900">{c.author}</span>
-                          <span className="text-slate-400">{c.createdAt}</span>
+                          <span className="text-slate-400">{formatLocalizedDate(c.createdAt, c.createdAt || '', currentLang)}</span>
                         </div>
                         <p className="text-slate-600 leading-relaxed">{c.content}</p>
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-slate-400 italic">Belum ada tanggapan. Jadilah yang pertama berkomentar!</p>
+                    <p className="text-xs text-slate-400 italic">{ui.blog.noComments}</p>
                   )}
                 </div>
 
                 {/* Add Comment Form */}
                 <form onSubmit={handleCommentSubmit} className="space-y-2.5 pt-3 border-t border-slate-100">
-                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Tulis Tanggapan:</h4>
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{ui.blog.writeComment}</h4>
                   {commentError && (
                     <div className="text-xs text-rose-600 font-medium">{commentError}</div>
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
-                      placeholder="Nama Lengkap / Instansi *"
+                      placeholder={ui.blog.namePlaceholder}
                       required
                       value={commentName}
                       onChange={(e) => setCommentName(e.target.value)}
@@ -444,7 +439,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                     />
                     <input
                       type="email"
-                      placeholder="Email Bisnis *"
+                      placeholder={ui.blog.emailPlaceholder}
                       required
                       value={commentEmail}
                       onChange={(e) => setCommentEmail(e.target.value)}
@@ -453,7 +448,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                   </div>
                   <textarea
                     rows={2}
-                    placeholder="Tulis pesan atau tanggapan Anda..."
+                    placeholder={ui.blog.commentPlaceholder}
                     required
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
@@ -466,11 +461,11 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-xs font-bold hover:opacity-95 transition-opacity shadow-2xs cursor-pointer disabled:opacity-50"
                     >
                       <Send className="w-3 h-3" />
-                      <span>{commentSubmitting ? 'Mengirim...' : 'Kirim'}</span>
+                      <span>{commentSubmitting ? ui.blog.sendingBtn : ui.blog.sendBtn}</span>
                     </button>
                     {commentSubmitted && (
                       <span className="text-xs text-emerald-600 font-bold animate-fadeIn">
-                        ✓ Komentar berhasil tersimpan!
+                        ✓ {ui.blog.commentSaved}
                       </span>
                     )}
                   </div>

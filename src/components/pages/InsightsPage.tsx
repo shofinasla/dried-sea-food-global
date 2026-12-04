@@ -1,16 +1,15 @@
-import React, { useState } from 'react';
-import { 
-  BookOpen, 
-  Search, 
-  ArrowRight, 
-  Clock, 
-  Calendar, 
-  User, 
-  Sparkles,
-  Tag
+import { useState, useMemo } from 'react';
+import {
+  BookOpen,
+  Search,
+  ArrowRight,
+  Clock,
+  Calendar
 } from 'lucide-react';
 import { BlogPost } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { getAllCategoryLabel, getCategoryLabel, normalizeBlogCategory } from '../../i18n/categoryLabels';
+import { getLocalizedArticle } from '../../utils/localizedData';
 
 interface InsightsPageProps {
   articles: BlogPost[];
@@ -23,20 +22,35 @@ export default function InsightsPage({
   onSelectArticle,
   onNavigateHome
 }: InsightsPageProps) {
+  const { currentLang, ui } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const categories = ['all', ...Array.from(new Set(articles.map(a => a.category))).filter(Boolean)];
+  const localizedArticles = useMemo(
+    () => articles.map((a) => getLocalizedArticle(a, currentLang)),
+    [articles, currentLang]
+  );
 
-  const filteredArticles = articles.filter(art => {
-    const matchesCategory = selectedCategory === 'all' || art.category === selectedCategory;
-    const q = searchQuery.toLowerCase().trim();
-    const matchesSearch = !q ||
-      (art.title && art.title.toLowerCase().includes(q)) ||
-      (art.excerpt && art.excerpt.toLowerCase().includes(q)) ||
-      (Array.isArray(art.tags) && art.tags.some(t => t && t.toLowerCase().includes(q)));
-    return matchesCategory && matchesSearch;
-  });
+  const categories = useMemo(() => {
+    const slugs = Array.from(
+      new Set(localizedArticles.map((a) => normalizeBlogCategory(a.category).slug))
+    ).filter(Boolean);
+    return ['all', ...slugs];
+  }, [localizedArticles]);
+
+  const filteredArticles = useMemo(() => {
+    return localizedArticles.filter((art) => {
+      const catSlug = normalizeBlogCategory(art.category).slug;
+      const matchesCategory = selectedCategory === 'all' || catSlug === selectedCategory;
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        (art.title && art.title.toLowerCase().includes(q)) ||
+        (art.excerpt && art.excerpt.toLowerCase().includes(q)) ||
+        (Array.isArray(art.tags) && art.tags.some((tg) => tg && tg.toLowerCase().includes(q)));
+      return matchesCategory && matchesSearch;
+    });
+  }, [localizedArticles, selectedCategory, searchQuery]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20">
@@ -44,23 +58,23 @@ export default function InsightsPage({
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <nav className="flex items-center gap-2 text-xs text-slate-500 mb-4 font-medium" aria-label="Breadcrumb">
-            <button onClick={onNavigateHome} className="hover:text-[#009bb3] transition-colors">
-              Home
+            <button type="button" onClick={onNavigateHome} className="hover:text-[#009bb3] transition-colors cursor-pointer">
+              {ui.common.home}
             </button>
             <span>/</span>
-            <span className="text-slate-900 font-semibold">Insights & Market Intelligence</span>
+            <span className="text-slate-900 font-semibold">{ui.insightsPage.breadcrumb}</span>
           </nav>
 
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-3">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Seafood Trade Knowledge</span>
+              <span>{ui.insightsPage.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-serif-display">
-              Export Insights & Buyer Guides
+              {ui.insightsPage.title}
             </h1>
             <p className="mt-3 text-base text-slate-600 leading-relaxed">
-              Technical guides, import regulatory updates, size grading breakdowns, and solar dome processing analysis for international seafood procurement professionals.
+              {ui.insightsPage.subtitle}
             </p>
           </div>
 
@@ -70,14 +84,15 @@ export default function InsightsPage({
               {categories.map((cat) => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     selectedCategory === cat
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  {cat === 'all' ? 'All Topics' : cat}
+                  {cat === 'all' ? getAllCategoryLabel('blog', currentLang) : getCategoryLabel('blog', cat, currentLang)}
                 </button>
               ))}
             </div>
@@ -88,7 +103,7 @@ export default function InsightsPage({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search articles, guides..."
+                placeholder={ui.insightsPage.searchPlaceholder}
                 className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#009bb3] focus:ring-1 focus:ring-[#009bb3] transition"
               />
             </div>
@@ -101,8 +116,8 @@ export default function InsightsPage({
         {filteredArticles.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
             <BookOpen className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-slate-900">No articles found</h3>
-            <p className="text-xs text-slate-500 mt-1">Try resetting your filter or search keywords.</p>
+            <h3 className="text-lg font-bold text-slate-900">{ui.insightsPage.noArticlesTitle}</h3>
+            <p className="text-xs text-slate-500 mt-1">{ui.insightsPage.noArticlesDesc}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -120,7 +135,7 @@ export default function InsightsPage({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider">
-                      {art.category}
+                      {getCategoryLabel('blog', normalizeBlogCategory(art.category).slug, currentLang)}
                     </div>
                   </div>
 
@@ -149,7 +164,7 @@ export default function InsightsPage({
                 <div className="p-6 pt-0 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700">{art.author?.name || 'Dried Seafood Global'}</span>
                   <span className="font-bold text-[#009bb3] flex items-center gap-1">
-                    Read Article <ArrowRight className="w-3 h-3" />
+                    {ui.common.readArticle} <ArrowRight className="w-3 h-3 rtl:rotate-180" />
                   </span>
                 </div>
               </div>

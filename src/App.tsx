@@ -34,6 +34,9 @@ import RequestQuotePage from './components/pages/RequestQuotePage';
 import { BlogPost, BlogComment, GalleryItem, SEOSettings, ExportCommodity } from './types';
 import { initGoogleAnalytics, initGoogleTagManager, pingVisitorPresence, trackMetaPageView } from './utils/analytics';
 import { adminFetch, clearAdminAccessToken, setAdminAccessToken } from './utils/adminAuth';
+import { useTranslation } from './i18n/LanguageContext';
+import { buildLocalizedPath, parseLocalePath } from './i18n/config';
+import { getLocalizedArticle, getLocalizedCommodity } from './utils/localizedData';
 
 function upsertMetaTag(attribute: 'name' | 'property', key: string, content?: string) {
   if (typeof document === 'undefined' || !content) return;
@@ -46,18 +49,9 @@ function upsertMetaTag(attribute: 'name' | 'property', key: string, content?: st
   el.setAttribute('content', content);
 }
 
-function upsertLinkTag(rel: string, href?: string) {
-  if (typeof document === 'undefined' || !href) return;
-  let el = document.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
-  if (!el) {
-    el = document.createElement('link');
-    el.setAttribute('rel', rel);
-    document.head.appendChild(el);
-  }
-  el.setAttribute('href', href);
-}
-
 export default function App() {
+  const { currentLang, ui } = useTranslation();
+
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [products, setProducts] = useState<ExportCommodity[]>([]);
@@ -81,8 +75,11 @@ export default function App() {
     estimatedPriceUSD: number;
   } | null>(null);
 
-  // Selected commodity for quotation
-  const [activeQuoteCommodity, setActiveQuoteCommodity] = useState<string>('');
+  // Selected commodity for quotation (synced with ?commodity= query param when present)
+  const [activeQuoteCommodity, setActiveQuoteCommodity] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('commodity') || '';
+  });
 
   // Client-side route detection
   const [currentPath, setCurrentPath] = useState<string>(() => {
@@ -102,32 +99,36 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
+      const commodityParam = new URLSearchParams(window.location.search).get('commodity');
+      if (commodityParam !== null) {
+        setActiveQuoteCommodity(commodityParam);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const navigateTo = (path: string) => {
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', path);
-      setCurrentPath(path);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
+    if (typeof window === 'undefined') return;
+
+    const rawNoHashQuery = (path || '/').split('?')[0].split('#')[0];
+    const hasAdmin = rawNoHashQuery === '/admin' || rawNoHashQuery.startsWith('/admin/');
+    const targetUrl = hasAdmin
+      ? path
+      : /^\/(id|en|zh|ja|ko|ar|es|fr|de|vi|ru)(\/|$)/i.test(rawNoHashQuery)
+        ? buildLocalizedPath(parseLocalePath(rawNoHashQuery).lang, path)
+        : buildLocalizedPath(currentLang, path);
+
+    const nextPathname = targetUrl.split('?')[0].split('#')[0];
+    window.history.pushState({}, '', targetUrl);
+    setCurrentPath(nextPathname);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
-  // Route Parser: Extracts language subdirectory and page subpath
-  const normalizedRaw = currentPath.toLowerCase().replace(/\/+$/, '') || '/';
-
-  let currentLangPrefix = '';
-  let subPath = normalizedRaw;
-
-  const langMatch = normalizedRaw.match(/^\/(id|zh|ja|ko|ar|es|fr|de|vi|ru)(\/|$)/);
-  if (langMatch) {
-    currentLangPrefix = `/${langMatch[1]}`;
-    subPath = normalizedRaw.slice(langMatch[0].length - 1) || '/';
-    if (!subPath.startsWith('/')) subPath = `/${subPath}`;
-  }
+  // Safe Route Parser using centralized regex config (never corrupts /ja/ into /a)
+  const { langPrefix: currentLangPrefix, subPath: parsedSubPath } = parseLocalePath(currentPath);
+  const subPath = parsedSubPath.toLowerCase();
 
   // Exact or prefix checks for pages
   const isHome = subPath === '/' || subPath === '/index.html';
@@ -143,7 +144,7 @@ export default function App() {
   const isRequestQuote = subPath === '/request-quote';
   const isBuyerInquiry = subPath === '/buyer-inquiry' || subPath === '/sample-request';
   const isPartners = subPath === '/partners';
-  const isAdminRoute = subPath === '/admin' || normalizedRaw === '/admin' || normalizedRaw.startsWith('/admin/');
+  const isAdminRoute = subPath === '/admin' || subPath.startsWith('/admin/');
 
   const isKnownRoute =
     isHome ||
@@ -195,7 +196,7 @@ export default function App() {
     };
   }, [isAdminRoute, adminUser]);
 
-  // Find targeted product for ProductDetailPage (strict match, never silently fall back to wrong product)
+  // Find targeted product for ProductDetailPage (strict match)
   let selectedProduct: ExportCommodity | undefined;
   if (isProductDetail) {
     const slugOrId = decodeURIComponent(subPath.replace('/products/', '').trim()).toLowerCase();
@@ -220,7 +221,7 @@ export default function App() {
     (!publicDataLoading && isProductDetail && !selectedProduct) ||
     (!publicDataLoading && isArticleDetail && !selectedArticle);
 
-  // Fetch initial public data from Supabase-backed APIs (no fallback to seed/localStorage)
+  // Fetch initial public data from Supabase-backed APIs
   useEffect(() => {
     if (isAdminRoute) return;
 
@@ -279,7 +280,7 @@ export default function App() {
         setProducts([]);
         setBlogPosts([]);
         setGalleryItems([]);
-        setPublicDataError(err?.message || 'Gagal memuat data website dari Supabase.');
+        setPublicDataError(err?.message || 'Failed to load website data from Supabase.');
       })
       .finally(() => {
         if (isMounted) setPublicDataLoading(false);
@@ -292,54 +293,92 @@ export default function App() {
     };
   }, [isAdminRoute]);
 
-  // Synchronize Document Head Title, Meta Tags, Canonical, Search Console & Tracking Scripts from Supabase SEO
+  // Synchronize Document Head Title, Meta Tags, Robots, Search Console & Tracking Scripts
+  // (Canonical & hreflang alternates are owned by LanguageContext for 11-locale consistency)
   useEffect(() => {
     if (isAdminRoute) return;
 
-    const baseTitle = seoSettings?.metaTitle || 'Dried Seafood Global | Indonesian Dried Seafood Exporter | PT Samdura Bara Persada';
+    const baseTitle =
+      currentLang === 'en' && seoSettings?.metaTitle
+        ? seoSettings.metaTitle
+        : ui.seo.homeTitle;
     const baseDescription =
-      seoSettings?.metaDescription ||
-      'Eksportir hasil laut dan ikan asin kering higienis standar ekspor dari Indonesia bersertifikasi HACCP & BKIPM.';
+      currentLang === 'en' && seoSettings?.metaDescription
+        ? seoSettings.metaDescription
+        : ui.seo.homeDesc;
 
     let activeTitle = baseTitle;
     let activeDescription = baseDescription;
     let activeImage = seoSettings?.ogImageUrl;
 
-    if (isProductDetail && selectedProduct) {
-      activeTitle = selectedProduct.metaTitle || `${selectedProduct.name} Supplier & Exporter | Dried Seafood Global`;
-      activeDescription = selectedProduct.metaDescription || selectedProduct.description || baseDescription;
+    if (is404) {
+      activeTitle = ui.seo.notFoundTitle;
+      activeDescription = ui.notFound.description;
+    } else if (isProductDetail && selectedProduct) {
+      const locProd = getLocalizedCommodity(selectedProduct, currentLang);
+      activeTitle =
+        currentLang === 'en' && selectedProduct.metaTitle
+          ? selectedProduct.metaTitle
+          : `${locProd.name} | Dried Seafood Global`;
+      activeDescription =
+        currentLang === 'en' && selectedProduct.metaDescription
+          ? selectedProduct.metaDescription
+          : locProd.description || baseDescription;
       activeImage = selectedProduct.ogImageUrl || selectedProduct.imageUrl || activeImage;
     } else if (isProducts) {
-      activeTitle = `Export Dried Seafood Products Catalog | Dried Seafood Global`;
+      activeTitle = ui.seo.productsTitle;
+      activeDescription = ui.seo.productsDesc;
     } else if (isExport) {
-      activeTitle = `9-Step B2B Dried Seafood Export Process & Compliance | Dried Seafood Global`;
+      activeTitle = ui.seo.exportTitle;
     } else if (isQuality) {
-      activeTitle = `HACCP Quality Standards & Solar Dome Processing | Dried Seafood Global`;
+      activeTitle = ui.seo.qualityTitle;
     } else if (isFacility) {
-      activeTitle = `Muara Baru Processing & Storage Facilities | Dried Seafood Global`;
+      activeTitle = ui.seo.facilityTitle;
     } else if (isAbout) {
-      activeTitle = `About PT Samdura Bara Persada - Indonesian Marine Exporter | Dried Seafood Global`;
+      activeTitle = ui.seo.aboutTitle;
     } else if (isMarkets) {
-      activeTitle = `Global Export Markets & International Shipping Ports | Dried Seafood Global`;
+      activeTitle = ui.seo.marketsTitle;
     } else if (isInsights) {
-      activeTitle = `Export Insights & Seafood Buyer Intelligence | Dried Seafood Global`;
+      activeTitle = ui.seo.insightsTitle;
     } else if (isArticleDetail && selectedArticle) {
-      activeTitle = selectedArticle.metaTitle || `${selectedArticle.title} | Dried Seafood Global Insights`;
-      activeDescription = selectedArticle.metaDescription || selectedArticle.excerpt || baseDescription;
+      const locArt = getLocalizedArticle(selectedArticle, currentLang);
+      activeTitle =
+        currentLang === 'en' && selectedArticle.metaTitle
+          ? selectedArticle.metaTitle
+          : `${locArt.title} | Dried Seafood Global`;
+      activeDescription =
+        currentLang === 'en' && selectedArticle.metaDescription
+          ? selectedArticle.metaDescription
+          : locArt.excerpt || baseDescription;
       activeImage = selectedArticle.ogImageUrl || selectedArticle.coverImage || activeImage;
     } else if (isRequestQuote) {
-      activeTitle = `Request Official B2B Export Quotation (RFQ) | Dried Seafood Global`;
+      activeTitle = ui.seo.quoteTitle;
     } else if (isBuyerInquiry) {
-      activeTitle = `Buyer Inquiry & Quality Sample Request | Dried Seafood Global`;
+      activeTitle = ui.seo.sampleTitle;
+    } else if (isPartners) {
+      activeTitle = ui.seo.partnersTitle;
     }
 
     document.title = activeTitle;
     upsertMetaTag('name', 'description', activeDescription);
     upsertMetaTag('property', 'og:title', activeTitle);
     upsertMetaTag('property', 'og:description', activeDescription);
+    upsertMetaTag('name', 'twitter:title', activeTitle);
+    upsertMetaTag('name', 'twitter:description', activeDescription);
     if (activeImage) {
       upsertMetaTag('property', 'og:image', activeImage);
+      upsertMetaTag('name', 'twitter:image', activeImage);
     }
+
+    if (is404) {
+      upsertMetaTag('name', 'robots', 'noindex, nofollow');
+    } else if (seoSettings) {
+      const robotsRule = `${seoSettings.robotsIndex !== false ? 'index' : 'noindex'},${seoSettings.robotsFollow !== false ? 'follow' : 'nofollow'}`;
+      upsertMetaTag('name', 'robots', robotsRule);
+    } else {
+      upsertMetaTag('name', 'robots', 'index, follow');
+    }
+
     if (seoSettings) {
       const kwList = seoSettings.keywords?.length ? seoSettings.keywords : seoSettings.focusKeywords;
       if (kwList && kwList.length > 0) {
@@ -347,11 +386,6 @@ export default function App() {
       }
       if (seoSettings.author) {
         upsertMetaTag('name', 'author', seoSettings.author);
-      }
-      const robotsRule = `${seoSettings.robotsIndex !== false ? 'index' : 'noindex'},${seoSettings.robotsFollow !== false ? 'follow' : 'nofollow'}`;
-      upsertMetaTag('name', 'robots', robotsRule);
-      if (seoSettings.canonicalUrl) {
-        upsertLinkTag('canonical', seoSettings.canonicalUrl);
       }
       if (seoSettings.googleSearchConsoleKey) {
         const cleanVerification = seoSettings.googleSearchConsoleKey.replace(/^google-site-verification=/i, '').trim();
@@ -368,6 +402,9 @@ export default function App() {
     }
   }, [
     isAdminRoute,
+    is404,
+    currentLang,
+    ui,
     seoSettings,
     currentPath,
     selectedProduct,
@@ -383,6 +420,7 @@ export default function App() {
     isArticleDetail,
     isRequestQuote,
     isBuyerInquiry,
+    isPartners,
     isHome
   ]);
 
@@ -430,12 +468,12 @@ export default function App() {
   const handleSelectServiceForQuote = (serviceTitle: string) => {
     setPrefilledService(serviceTitle);
     setActiveQuoteCommodity(serviceTitle);
-    navigateTo('/request-quote');
+    navigateTo(`/request-quote?commodity=${encodeURIComponent(serviceTitle)}`);
   };
 
   const handleSelectCommodityForQuote = (commodityName: string) => {
     setActiveQuoteCommodity(commodityName);
-    navigateTo('/request-quote');
+    navigateTo(`/request-quote?commodity=${encodeURIComponent(commodityName)}`);
   };
 
   const handleBookFromCalculator = (bookingDetails: {
@@ -462,7 +500,7 @@ export default function App() {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.success || !data.comment) {
-      throw new Error(data.error || 'Gagal menyimpan komentar ke database.');
+      throw new Error(data.error || 'Failed to save comment to database.');
     }
 
     const savedComment: BlogComment = data.comment;
@@ -509,7 +547,8 @@ export default function App() {
         onLogout={() => {
           clearAdminAccessToken();
           setAdminUser(null);
-          navigateTo('/');
+          window.history.pushState({}, '', '/');
+          setCurrentPath('/');
         }}
       />
     );
@@ -530,7 +569,7 @@ export default function App() {
         />
         <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 pt-24">
           <div className="w-10 h-10 border-2 border-[#009bb3]/30 border-t-[#009bb3] rounded-full animate-spin" />
-          <div className="text-xs font-medium text-slate-500">Memuat data dari Supabase...</div>
+          <div className="text-xs font-medium text-slate-500">{ui.common.loadingSupabase}</div>
         </div>
         <Footer
           onScrollTo={handleScrollTo}
@@ -596,7 +635,7 @@ export default function App() {
 
       {publicDataError && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-900">
-          Koneksi database Supabase belum tersedia ({publicDataError}). Pastikan konfigurasi environment Supabase sudah aktif.
+          Supabase connection unavailable ({publicDataError}). Please check active environment configuration.
         </div>
       )}
 
@@ -618,7 +657,7 @@ export default function App() {
               onSelectCommodityForQuote={handleSelectCommodityForQuote}
               onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
               onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
-              onNavigateProducts={() => navigateTo(currentLangPrefix ? `${currentLangPrefix}/products` : '/products')}
+              onNavigateProducts={() => navigateTo(`${currentLangPrefix}/products`)}
             />
             <ExportProcessWorkflow />
             <GlobalShippingCalculator onBookInquiry={handleBookFromCalculator} />
@@ -647,8 +686,9 @@ export default function App() {
             onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
             onRequestQuote={handleSelectCommodityForQuote}
             onRequestSample={(p) => {
-              setActiveQuoteCommodity(p.name);
-              navigateTo(`${currentLangPrefix}/buyer-inquiry`);
+              const loc = getLocalizedCommodity(p, currentLang);
+              setActiveQuoteCommodity(loc.name);
+              navigateTo(`/buyer-inquiry?commodity=${encodeURIComponent(loc.name)}`);
             }}
             onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
             onNavigateHome={() => navigateTo(homeUrl)}
@@ -663,9 +703,9 @@ export default function App() {
             onRequestQuote={handleSelectCommodityForQuote}
             onRequestSample={(prodName) => {
               setActiveQuoteCommodity(prodName);
-              navigateTo(`${currentLangPrefix}/buyer-inquiry`);
+              navigateTo(`/buyer-inquiry?commodity=${encodeURIComponent(prodName)}`);
             }}
-            onNavigateProducts={() => navigateTo(currentLangPrefix ? `${currentLangPrefix}/products` : '/products')}
+            onNavigateProducts={() => navigateTo(`${currentLangPrefix}/products`)}
             onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
@@ -675,7 +715,7 @@ export default function App() {
             onRequestQuote={() => navigateTo('/request-quote')}
             onRequestSample={() => navigateTo('/buyer-inquiry')}
             onNavigateProducts={() => navigateTo('/products')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
@@ -683,7 +723,7 @@ export default function App() {
           <QualityPage
             onRequestQuote={() => navigateTo('/request-quote')}
             onRequestSample={() => navigateTo('/buyer-inquiry')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
@@ -692,14 +732,14 @@ export default function App() {
             items={galleryItems}
             loading={publicDataLoading}
             onRequestQuote={() => navigateTo('/request-quote')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
         {isAbout && (
           <AboutPage
             onRequestQuote={() => navigateTo('/request-quote')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
             onNavigateProducts={() => navigateTo('/products')}
           />
         )}
@@ -707,7 +747,7 @@ export default function App() {
         {isMarkets && (
           <MarketsPage
             onRequestQuote={() => navigateTo('/request-quote')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
@@ -715,7 +755,7 @@ export default function App() {
           <InsightsPage
             articles={blogPosts}
             onSelectArticle={(a) => navigateTo(`/insights/${a.slug || a.id}`)}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
@@ -727,7 +767,7 @@ export default function App() {
             onAddComment={handleAddBlogComment}
             onRequestQuote={() => navigateTo('/request-quote')}
             onNavigateInsights={() => navigateTo('/insights')}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
           />
         )}
 
@@ -736,7 +776,7 @@ export default function App() {
             initialCommodity={activeQuoteCommodity}
             isSampleMode={false}
             products={products}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
             onNavigateProducts={() => navigateTo('/products')}
           />
         )}
@@ -746,7 +786,7 @@ export default function App() {
             initialCommodity={activeQuoteCommodity}
             isSampleMode={true}
             products={products}
-            onNavigateHome={() => navigateTo('/')}
+            onNavigateHome={() => navigateTo(homeUrl)}
             onNavigateProducts={() => navigateTo('/products')}
           />
         )}

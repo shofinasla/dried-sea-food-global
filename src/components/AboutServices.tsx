@@ -17,21 +17,21 @@ import {
   BadgeCheck,
   Flame
 } from 'lucide-react';
-import { useTranslation } from '../i18n/LanguageContext';
+import { useTranslation, buildLocalizedPath } from '../i18n/LanguageContext';
 
 interface AboutServicesProps {
   onSelectServiceForQuote?: (serviceTitle: string) => void;
   onNavigate?: (path: string) => void;
 }
 
-export default function AboutServices({ onSelectServiceForQuote, onNavigate }: AboutServicesProps) {
-  const { t, currentLang } = useTranslation();
+export default function AboutServices({ onNavigate }: AboutServicesProps) {
+  const { ui, currentLang } = useTranslation();
 
   const handleOpenCorporateProfile = () => {
     if (onNavigate) {
       onNavigate('/about');
     } else {
-      window.location.href = '/about';
+      window.location.href = buildLocalizedPath(currentLang, '/about');
     }
   };
 
@@ -183,26 +183,22 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider mb-4">
               <Building2 className="w-3.5 h-3.5 text-[#009bb3]" />
-              <span>{currentLang === 'id' ? 'PROFIL PERUSAHAAN' : 'CORPORATE INTRODUCTION'}</span>
+              <span>{ui.aboutIntro.badge}</span>
             </div>
             
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight leading-tight">
-              {currentLang === 'id' 
-                ? 'Dried Seafood Global — Dioperasikan oleh PT Samdura Bara Persada'
-                : 'Dried Seafood Global — Operated by PT Samdura Bara Persada'}
+              {ui.aboutIntro.title}
             </h2>
             
             <p className="mt-4 text-slate-600 text-sm sm:text-base leading-relaxed">
-              {currentLang === 'id'
-                ? 'Platform dan perusahaan ekspor hasil laut kering asal Indonesia yang berfokus melayani importir internasional, distributor grosir, dan industri pengolahan pangan melalui rantai pasok terstandarisasi, kadar air terkontrol, serta kepatuhan karantina resmi.'
-                : 'A dedicated Indonesian dried seafood export platform operated by PT Samdura Bara Persada, supplying international importers, wholesalers, and food manufacturers with standardized quality, controlled moisture, and official quarantine clearance.'}
+              {ui.aboutIntro.desc}
             </p>
           </div>
 
           {/* Learn More Action Button */}
           <div className="mt-6 flex items-center justify-between flex-wrap gap-4 pt-4 border-t border-slate-100">
             <span className="text-xs text-slate-500">
-              {currentLang === 'id' ? 'Badan Hukum Resmi: PT Samdura Bara Persada' : 'Official Operating Entity: PT Samdura Bara Persada'}
+              {ui.aboutIntro.legalEntity}
             </span>
             <button
               type="button"
@@ -210,8 +206,8 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
               id="hero-learn-corporate-btn"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#009bb3] hover:text-[#008399] transition-colors cursor-pointer"
             >
-              <span>{currentLang === 'id' ? 'Pelajari Profil Lengkap & Legalitas' : 'Learn More About Corporate Profile'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>{ui.aboutIntro.learnMore}</span>
+              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -227,12 +223,10 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#009bb3] mb-1">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{currentLang === 'id' ? 'STANDAR AKREDITASI & EKOSISTEM LOGISTIK' : 'GLOBAL ACCREDITATION & MARITIME ECOSYSTEM'}</span>
+                <span>{ui.aboutIntro.marqueeBadge}</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                {currentLang === 'id' 
-                  ? 'Sertifikasi Mutu, Pelabuhan & Legalitas Terverifikasi' 
-                  : 'Certified Compliance, Global Ports & Official Standards'}
+                {ui.aboutIntro.marqueeTitle}
               </h3>
             </div>
 
@@ -242,8 +236,8 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
               id="btn-view-full-profile-marquee"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white font-bold text-xs sm:text-sm shadow-sm hover:shadow-md transition-all cursor-pointer self-start sm:self-center shrink-0"
             >
-              <span>{currentLang === 'id' ? 'Buka Profil & Legalitas Lengkap' : 'View Full Corporate Profile'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>{ui.aboutIntro.viewFullProfile}</span>
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </button>
           </div>
 
@@ -335,15 +329,15 @@ export default function AboutServices({ onSelectServiceForQuote, onNavigate }: A
           {/* Micro Footer Notice */}
           <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Seluruh sertifikat mutu karantina dan uji laboratorium (COA) diterbitkan resmi per batch keberangkatan.</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>{ui.aboutIntro.marqueeFooterNote}</span>
             </span>
             <button
               type="button"
               onClick={handleOpenCorporateProfile}
               className="text-[#009bb3] font-bold hover:underline cursor-pointer"
             >
-              Pelajari Struktur Manajemen & Layanan Perusahaan &rarr;
+              {ui.aboutIntro.marqueeFooterCta}
             </button>
           </div>
 

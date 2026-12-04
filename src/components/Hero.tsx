@@ -7,37 +7,8 @@ interface HeroProps {
 }
 
 export default function Hero({}: HeroProps) {
-  const { currentLang } = useTranslation();
-
-  const isIndonesian = currentLang === 'id';
-  const isArabic = currentLang === 'ar';
-
-  const getStats = () => {
-    if (isIndonesian) {
-      return [
-        { value: '1.000+ Ton', label: 'Kapasitas Pasokan Bulanan' },
-        { value: 'Sertifikasi SFDA', label: 'Standar Keamanan Pangan' },
-        { value: '25+ Spesies', label: 'Varietas Hasil Laut' },
-        { value: 'Sejak 2015', label: 'Reputasi Terpercaya' },
-      ];
-    }
-    if (isArabic) {
-      return [
-        { value: '+1000 طن', label: 'إمداد شهري منتظم' },
-        { value: 'معتمد من SFDA', label: 'أعلى معايير السلامة' },
-        { value: '+25 نوعاً', label: 'تشكيلة بحرية متنوعة' },
-        { value: 'تأسس 2015', label: 'خبرة وموثوقية عريقة' },
-      ];
-    }
-    return [
-      { value: '1,000+ Tons', label: 'Monthly Supply' },
-      { value: 'SFDA Certified', label: 'Food Safety Approved' },
-      { value: '25+ Species', label: 'Seafood Varieties' },
-      { value: 'Est. 2015', label: 'Trusted Heritage' },
-    ];
-  };
-
-  const stats = getStats();
+  const { ui } = useTranslation();
+  const stats = ui.hero.stats;
 
   return (
     <section
@@ -67,7 +38,7 @@ export default function Hero({}: HeroProps) {
         <div className="max-w-3xl my-auto">
           <h1 className="text-white tracking-tight leading-[1.12] drop-shadow-[0_4px_16px_rgba(0,0,0,0.75)]">
             <span className="block text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-1 sm:mb-2 font-sans">
-              Welcome To
+              {ui.hero.welcomeTo}
             </span>
             <span className="block text-4xl sm:text-6xl lg:text-7xl font-serif italic font-normal text-[#fcfbf9] tracking-normal drop-shadow-[0_3px_12px_rgba(0,0,0,0.7)]">
               Dried Seafood Global

@@ -12,7 +12,8 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { GalleryItem } from '../types';
-import { useTranslation } from '../i18n/LanguageContext';
+import { useTranslation, buildLocalizedPath } from '../i18n/LanguageContext';
+import { formatLocalizedDate } from '../i18n/config';
 import { getAllCategoryLabel, getCategoryLabel } from '../i18n/categoryLabels';
 import { getLocalizedGalleryItem } from '../utils/localizedData';
 
@@ -23,16 +24,13 @@ interface PhotoGalleryProps {
 }
 
 export default function PhotoGallery({ items, onNavigateFacility }: PhotoGalleryProps) {
-  const { currentLang } = useTranslation();
+  const { currentLang, ui } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeItem, setActiveItem] = useState<GalleryItem | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Strictly reflect live Supabase items passed from API via App.tsx
   const galleryList = (items || []).map((item) => getLocalizedGalleryItem(item, currentLang));
-
-  const isIndonesian = currentLang === 'id';
-  const isArabic = currentLang === 'ar';
 
   const categories = [
     { id: 'all', label: getAllCategoryLabel('gallery', currentLang) },
@@ -61,7 +59,7 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
     if (onNavigateFacility) {
       onNavigateFacility();
     } else {
-      window.location.href = '/facility';
+      window.location.href = buildLocalizedPath(currentLang, '/facility');
     }
   };
 
@@ -73,13 +71,13 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-2.5 shadow-2xs">
               <ImageIcon className="w-3.5 h-3.5 text-[#009bb3]" />
-              <span>DOKUMENTASI LAPANGAN &amp; KUALITAS OTENTIK</span>
+              <span>{ui.gallery.badge}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight uppercase font-sans">
-              Galeri Fasilitas &amp; Pengiriman Ekspor
+              {ui.gallery.title}
             </h2>
             <p className="mt-2 text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Dokumentasi autentik fasilitas Solar Dome Dryer higienis, seleksi mutu ikan asin, gudang kelembaban rendah, serta pemuatan kontainer ekspor berpendingin.
+              {ui.gallery.subtitle}
             </p>
           </div>
         </div>
@@ -157,7 +155,7 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
                       <MapPin className="w-3 h-3 text-[#009bb3] shrink-0" />
                       <span className="truncate">{item.location}</span>
                     </span>
-                    <span className="shrink-0 font-mono">{item.date}</span>
+                    <span className="shrink-0 font-mono">{formatLocalizedDate(item.date, item.date || '', currentLang)}</span>
                   </div>
                 </div>
               </div>
@@ -165,9 +163,7 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
           </div>
         ) : (
           <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
-            {isIndonesian
-              ? 'Belum ada dokumentasi galeri untuk kategori ini.'
-              : 'No facility documentation items available in this category yet.'}
+            {ui.gallery.emptyCategory}
           </div>
         )}
 
@@ -179,14 +175,8 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
             id="btn-view-all-gallery-docs"
             className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 font-bold text-xs sm:text-sm shadow-2xs hover:shadow-sm transition-all cursor-pointer group"
           >
-            <span>
-              {isIndonesian
-                ? `Lihat Seluruh Fasilitas & Dokumentasi Ekspor (${galleryList.length} Foto)`
-                : isArabic
-                ? `عرض جميع مرافق التجهيز والتوثيق (${galleryList.length} صور)`
-                : `View All Processing Facilities & Export Documentation (${galleryList.length} Photos)`}
-            </span>
-            <ArrowRight className="w-4 h-4 text-[#009bb3] group-hover:translate-x-1 transition-transform" />
+            <span>{ui.gallery.viewAllBtn(galleryList.length)}</span>
+            <ArrowRight className="w-4 h-4 text-[#009bb3] group-hover:translate-x-1 transition-transform rtl:rotate-180" />
           </button>
         </div>
 
@@ -224,7 +214,7 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-                    <span>{copiedLink ? 'Link Tersalin!' : 'Bagikan'}</span>
+                    <span>{copiedLink ? ui.common.linkCopied : ui.common.share}</span>
                   </button>
                 </div>
 
@@ -234,13 +224,13 @@ export default function PhotoGallery({ items, onNavigateFacility }: PhotoGallery
                   <div className="flex items-center gap-2 text-slate-700">
                     <MapPin className="w-3.5 h-3.5 text-[#009bb3] shrink-0" />
                     <span>
-                      <strong>Lokasi:</strong> {activeItem.location}
+                      <strong>{ui.gallery.locationLabel}</strong> {activeItem.location}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-slate-700">
                     <Calendar className="w-3.5 h-3.5 text-[#009bb3] shrink-0" />
                     <span>
-                      <strong>Tanggal:</strong> {activeItem.date}
+                      <strong>{ui.gallery.dateLabel}</strong> {formatLocalizedDate(activeItem.date, activeItem.date || '', currentLang)}
                     </span>
                   </div>
                 </div>

@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
-import { 
-  Home, 
-  Search, 
-  Package, 
-  Calculator, 
-  FileCheck2, 
-  Mail, 
-  ShieldCheck, 
-  Compass, 
+import { useState } from 'react';
+import {
+  Home,
+  Search,
+  Package,
+  Calculator,
+  FileCheck2,
+  Mail,
+  ShieldCheck,
+  Compass,
   ArrowRight,
   PhoneCall
 } from 'lucide-react';
@@ -23,70 +23,43 @@ interface NotFoundPageProps {
 
 export default function NotFoundPage({
   onBackToHome,
-  onScrollToSection,
-  onOpenSSLModal
+  onScrollToSection
 }: NotFoundPageProps) {
-  const { t, currentLang } = useTranslation();
+  const { ui } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    const prevTitle = document.title;
-    document.title = '404 - Halaman Tidak Ditemukan | Dried Seafood Global Supplier';
-    return () => {
-      document.title = prevTitle;
-    };
-  }, []);
-
-  // Quick directory topics to assist lost visitors
-  const helpfulDestinations = [
-    {
-      title: currentLang === 'ar' ? 'كتالوج المنتجات والمصائد البحرية' : currentLang === 'id' ? 'Katalog Komoditas Global' : 'Global Product Catalog',
-      desc: currentLang === 'ar' ? 'أنشوجة بيضاء مجففة، أسماك مملحة، حبار مجفف، وحويصلات الأسماك.' : currentLang === 'id' ? 'Teri Nasi Medan, Jambal Roti, Cumi Kering & Fish Maw Grade AAA.' : 'Premium dried whitebait, salted catfish, sun-dried squid & fish maw.',
-      icon: Package,
-      badge: 'Grade AAA',
-      action: () => onScrollToSection('#komoditas')
-    },
-    {
-      title: currentLang === 'ar' ? 'حاسبة الشحن البحري والجوي' : currentLang === 'id' ? 'Kalkulator Biaya Kontainer' : 'Shipping Freight Calculator',
-      desc: currentLang === 'ar' ? 'محاكاة تكاليف شحن الحاويات المبردة FCL و LCL بين الموانئ العالمية.' : currentLang === 'id' ? 'Simulasi tarif pengiriman Reefer FCL & LCL Port-to-Port global.' : 'Instant freight cost estimation for ocean and air cargo.',
-      icon: Calculator,
-      badge: 'Instant Quote',
-      action: () => onScrollToSection('#kalkulator')
-    },
-    {
-      title: currentLang === 'ar' ? 'شهادات الجودة والفحص البيطري' : currentLang === 'id' ? 'Sertifikasi Karantina & Mutu' : 'Official Certifications',
-      desc: currentLang === 'ar' ? 'شهادات الحجر الصحي BKIPM ومعايير HACCP فئة A وشهادات التصدير الرسمية.' : currentLang === 'id' ? 'Sertifikat Karantina BKIPM, HACCP Grade A, dan Health Certificate.' : 'BKIPM quarantine health certificate and HACCP Grade A accreditations.',
-      icon: FileCheck2,
-      badge: 'HACCP Grade A',
-      action: () => onScrollToSection('#alur-ekspor')
-    },
-    {
-      title: currentLang === 'ar' ? 'طلب عرض أسعار رسمي (RFQ)' : currentLang === 'id' ? 'Permintaan Penawaran (RFQ)' : 'Request for Quotation (RFQ)',
-      desc: currentLang === 'ar' ? 'أرسل مواصفات طلبك التجاري مباشرة إلى فريق إدارة التصدير والصفقات.' : currentLang === 'id' ? 'Kirim spesifikasi pesanan B2B langsung ke tim trade desk kami.' : 'Submit institutional purchase inquiries directly to our trade managers.',
-      icon: Mail,
-      badge: '24h Response',
-      action: () => onScrollToSection('#kontak')
-    }
+  const destIcons = [Package, Calculator, FileCheck2, Mail];
+  const destActions = [
+    () => onScrollToSection('#komoditas'),
+    () => onScrollToSection('#kalkulator'),
+    () => onScrollToSection('#alur-ekspor'),
+    () => onScrollToSection('#kontak')
   ];
 
-  // Filtered destinations based on user keyword search
-  const filteredDestinations = helpfulDestinations.filter(item => 
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.desc.toLowerCase().includes(searchQuery.toLowerCase())
+  const helpfulDestinations = ui.notFound.destinations.map((dest, idx) => ({
+    ...dest,
+    icon: destIcons[idx % destIcons.length],
+    action: destActions[idx % destActions.length]
+  }));
+
+  const filteredDestinations = helpfulDestinations.filter(
+    (item) =>
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.desc.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col selection:bg-[#009bb3] selection:text-white">
       {/* Main 404 Body */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col justify-center items-center text-center">
-        
+
         {/* Status Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold tracking-wide uppercase shadow-2xs mb-6">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
           </span>
-          <span>HTTP 404 • {currentLang === 'ar' ? 'الصفحة غير متوفرة' : currentLang === 'id' ? 'Rute Navigasi Terputus' : 'Route Not Located'}</span>
+          <span>{ui.notFound.statusBadge}</span>
         </div>
 
         {/* Large Aesthetic 404 Visual Display */}
@@ -101,19 +74,11 @@ export default function NotFoundPage({
 
         {/* Primary Message Headings */}
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight max-w-2xl mb-4 font-serif-display">
-          {currentLang === 'ar'
-            ? 'لم يتم العثور على الصفحة المطلوبة'
-            : currentLang === 'id' 
-              ? 'Koordinat Halaman Tidak Ditemukan' 
-              : 'Trade Resource Coordinates Not Found'}
+          {ui.notFound.heading}
         </h1>
 
         <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed mb-8">
-          {currentLang === 'ar'
-            ? 'ربما تم نقل رابط المستند أو الكتالوج إلى مسار جديد، أو تم تحديثه بما يتوافق مع المعايير التصديرية، أو أن العنوان الذي تم إدخاله غير صحيح.'
-            : currentLang === 'id'
-              ? 'Tautan dokumen, katalog spesifik, atau halaman yang Anda tuju telah dipindahkan ke direktori baru, diperbarui demi kepatuhan regulasi ekspor, atau alamat URL yang dimasukkan kurang tepat.'
-              : 'The document link or trade directory you are looking for might have been updated, relocated under international standards, or the URL address was misspelled.'}
+          {ui.notFound.description}
         </p>
 
         {/* Primary Interactive Search Bar */}
@@ -124,15 +89,16 @@ export default function NotFoundPage({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={currentLang === 'id' ? 'Cari komoditas, kalkulator, atau sertifikat...' : 'Search commodities, shipping calculator, or certs...'}
+              placeholder={ui.notFound.searchPlaceholder}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009bb3] focus:border-[#009bb3] shadow-xs transition-all"
             />
             {searchQuery && (
-              <button 
+              <button
+                type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 font-bold"
               >
-                Reset
+                {ui.notFound.resetBtn}
               </button>
             )}
           </div>
@@ -141,27 +107,30 @@ export default function NotFoundPage({
         {/* Action Button Row */}
         <div className="flex flex-wrap items-center justify-center gap-3.5 mb-14">
           <button
+            type="button"
             onClick={onBackToHome}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-sm font-bold shadow-md hover:shadow-lg hover:opacity-95 transition-all cursor-pointer"
           >
             <Home className="w-4 h-4" />
-            <span>{currentLang === 'id' ? 'Kembali ke Beranda Utama' : 'Return to Home'}</span>
+            <span>{ui.notFound.backHome}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => onScrollToSection('#komoditas')}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-bold shadow-2xs hover:border-[#009bb3] transition-all cursor-pointer"
           >
             <Package className="w-4 h-4 text-[#009bb3]" />
-            <span>{currentLang === 'id' ? 'Jelajahi Katalog Komoditas' : 'Explore Commodities'}</span>
+            <span>{ui.notFound.exploreCommodities}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => onScrollToSection('#kontak')}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#009bb3] border border-teal-200 text-sm font-bold transition-all cursor-pointer"
           >
             <Mail className="w-4 h-4" />
-            <span>{currentLang === 'id' ? 'Hubungi Trade Desk' : 'Contact Trade Desk'}</span>
+            <span>{ui.notFound.contactDesk}</span>
           </button>
         </div>
 
@@ -169,10 +138,10 @@ export default function NotFoundPage({
         <div className="w-full text-left">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {currentLang === 'id' ? 'Rekomendasi Rute Navigasi Global' : 'Recommended Global Destinations'}
+              {ui.notFound.recommendedTitle}
             </h2>
             <span className="text-[11px] text-slate-400">
-              {filteredDestinations.length} {currentLang === 'id' ? 'direktori tersedia' : 'available'}
+              {filteredDestinations.length} {ui.notFound.availableSuffix}
             </span>
           </div>
 
@@ -203,7 +172,7 @@ export default function NotFoundPage({
                   </div>
 
                   <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#009bb3]">
-                    <span>{currentLang === 'id' ? 'Buka Halaman' : 'Visit Page'}</span>
+                    <span>{ui.notFound.visitPage}</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
@@ -220,12 +189,10 @@ export default function NotFoundPage({
             </div>
             <div>
               <h4 className="text-sm font-bold text-slate-900">
-                {currentLang === 'id' ? 'Membutuhkan Bantuan Langsung?' : 'Need Direct Commercial Assistance?'}
+                {ui.notFound.assistTitle}
               </h4>
               <p className="text-xs text-slate-600">
-                {currentLang === 'id' 
-                  ? `Hubungi hotline ekspor 24/7 kami di ${COMPANY_PROFILE.hotline} atau email ${COMPANY_PROFILE.supportEmail}`
-                  : `Contact our 24/7 trade desk at ${COMPANY_PROFILE.hotline} or email ${COMPANY_PROFILE.supportEmail}`}
+                {ui.notFound.assistDesc(COMPANY_PROFILE.hotline, COMPANY_PROFILE.supportEmail)}
               </p>
             </div>
           </div>
@@ -243,7 +210,7 @@ export default function NotFoundPage({
       {/* Corporate Compliance Sub-footer */}
       <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© {new Date().getFullYear()} {COMPANY_PROFILE.legalName}. {t.footer?.rightsReserved || 'All Rights Reserved'}.</p>
+          <p>© {new Date().getFullYear()} {COMPANY_PROFILE.legalName}. {ui.footer.rightsReserved}</p>
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1 text-slate-600">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -252,8 +219,8 @@ export default function NotFoundPage({
             <span>•</span>
             <span className="text-slate-600">HACCP Grade A Certified</span>
             <span>•</span>
-            <button onClick={onBackToHome} className="text-[#009bb3] hover:underline font-semibold cursor-pointer">
-              {currentLang === 'id' ? 'Kembali ke Beranda' : 'Return to Home'}
+            <button type="button" onClick={onBackToHome} className="text-[#009bb3] hover:underline font-semibold cursor-pointer">
+              {ui.notFound.backHome}
             </button>
           </div>
         </div>
