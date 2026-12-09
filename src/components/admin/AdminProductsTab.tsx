@@ -80,6 +80,9 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
   const [formMoq, setFormMoq] = useState<number>(50);
   const [formImage, setFormImage] = useState('');
   const [formStoragePath, setFormStoragePath] = useState('');
+  const [formGalleryImages, setFormGalleryImages] = useState<string[]>([]);
+  const [newGalleryUrl, setNewGalleryUrl] = useState('');
+  const [uploadingGalleryImages, setUploadingGalleryImages] = useState(false);
   const [formHsCode, setFormHsCode] = useState('0305.59.00');
   const [formOrigin, setFormOrigin] = useState('Pelabuhan Tanjung Emas, Jawa Tengah');
   const [formMoisture, setFormMoisture] = useState('< 15% (Ekspor Standar)');
@@ -125,6 +128,8 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setFormMoq(50);
     setFormImage('https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80');
     setFormStoragePath('');
+    setFormGalleryImages([]);
+    setNewGalleryUrl('');
     setFormHsCode('0305.59.00');
     setFormOrigin('Pelabuhan Tanjung Emas, Jawa Tengah');
     setFormMoisture('< 15% (Ekspor Standar)');
@@ -149,6 +154,11 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setFormMoq(item.moqKg ?? (item.specification?.moq ? parseInt(item.specification.moq) || 50 : 50));
     setFormImage(item.imageUrl || item.image || '');
     setFormStoragePath(item.storagePath || '');
+    const existingGallery = Array.isArray(item.galleryImages)
+      ? item.galleryImages.map((u) => String(u).trim()).filter(Boolean)
+      : [];
+    setFormGalleryImages(existingGallery);
+    setNewGalleryUrl('');
     setFormHsCode(item.hsCode || '0305.59.00');
     setFormOrigin(item.origin || item.specifications?.origin || 'Pelabuhan Tanjung Emas, Semarang');
     setFormMoisture(item.specification?.moisture || item.specifications?.moistureContent || '< 15%');
@@ -208,6 +218,80 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     reader.readAsDataURL(file);
   };
 
+  const handleGalleryImagesUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    setUploadingGalleryImages(true);
+    setErrorMsg(null);
+    const uploadedUrls: string[] = [];
+
+    try {
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) {
+          setErrorMsg(`File "${file.name}" bukan format gambar (JPG, PNG, WebP).`);
+          continue;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          setErrorMsg(`Ukuran file "${file.name}" melebihi batas maksimal 5 MB.`);
+          continue;
+        }
+
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => resolve(String(ev.target?.result || ''));
+          reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+          reader.readAsDataURL(file);
+        });
+
+        const response = await adminFetch('/api/admin/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl, filename: file.name, folder: 'products' })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.success && data.url) {
+          uploadedUrls.push(data.url);
+        } else {
+          setErrorMsg(data.error || `Gagal mengunggah "${file.name}" ke Supabase Storage.`);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        setFormGalleryImages((prev) => Array.from(new Set([...prev, ...uploadedUrls])));
+        setSuccessMsg(`${uploadedUrls.length} foto galeri produk berhasil diunggah ke Supabase Storage!`);
+        setTimeout(() => setSuccessMsg(null), 3000);
+      }
+    } catch {
+      setErrorMsg('Gagal mengunggah foto galeri produk ke server.');
+    } finally {
+      setUploadingGalleryImages(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleAddGalleryUrl = () => {
+    const trimmed = newGalleryUrl.trim();
+    if (!trimmed) return;
+    setFormGalleryImages((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+    setNewGalleryUrl('');
+  };
+
+  const handleRemoveGalleryImage = (index: number) => {
+    setFormGalleryImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMoveGalleryImage = (index: number, direction: -1 | 1) => {
+    setFormGalleryImages((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      return copy;
+    });
+  };
+
   const toggleCertificate = (cert: string) => {
     if (formCertificates.includes(cert)) {
       setFormCertificates(formCertificates.filter(c => c !== cert));
@@ -242,6 +326,16 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
       imageUrl: formImage.trim() || 'https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80',
       image: formImage.trim() || 'https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80',
       storagePath: formStoragePath.trim() || undefined,
+      galleryImages: Array.from(
+        new Set(
+          [
+            ...formGalleryImages,
+            ...(newGalleryUrl.trim() ? [newGalleryUrl.trim()] : [])
+          ]
+            .map((u) => u.trim())
+            .filter(Boolean)
+        )
+      ),
       hsCode: formHsCode.trim(),
       origin: formOrigin.trim(),
       specification: {
@@ -742,7 +836,7 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
               {/* Image URL & Upload */}
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Foto Komoditas (URL atau Unggah File)
+                  Foto Utama Komoditas (URL atau Unggah File)
                 </label>
                 <div className="flex items-center gap-3">
                   <input
@@ -771,8 +865,126 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
                       referrerPolicy="no-referrer"
                       className="w-10 h-10 rounded-lg object-cover border border-slate-700 bg-slate-800" 
                     />
-                    <span className="text-[11px] text-slate-400">Preview foto komoditas</span>
+                    <span className="text-[11px] text-slate-400">Preview foto utama komoditas</span>
                   </div>
+                )}
+              </div>
+
+              {/* Multi-Photo Product Gallery (galleryImages) */}
+              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-white flex items-center gap-1.5">
+                      <ImageIcon className="w-4 h-4 text-teal-400" />
+                      <span>Galeri Foto Tambahan Produk ({formGalleryImages.length} foto)</span>
+                    </label>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Foto di sini akan tampil sebagai thumbnail multi-tampilan pada halaman detail produk (/products/slug).
+                    </p>
+                  </div>
+
+                  <label className="px-3.5 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 text-teal-300 text-xs font-semibold cursor-pointer flex items-center gap-1.5 shrink-0 transition-colors self-start sm:self-auto">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingGalleryImages ? 'Mengunggah...' : 'Unggah Banyak Foto'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleGalleryImagesUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {/* Add by URL */}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newGalleryUrl}
+                    onChange={(e) => setNewGalleryUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddGalleryUrl();
+                      }
+                    }}
+                    placeholder="Atau tempel URL foto galeri produk (https://... atau /images/products/...)"
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-mono focus:outline-none focus:border-teal-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddGalleryUrl}
+                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 text-xs font-semibold cursor-pointer shrink-0 flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tambah</span>
+                  </button>
+                </div>
+
+                {/* Gallery Thumbnails Grid */}
+                {formGalleryImages.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                    {formGalleryImages.map((imgUrl, idx) => (
+                      <div
+                        key={`${imgUrl}-${idx}`}
+                        className="group relative rounded-xl overflow-hidden bg-slate-900 border border-slate-700 p-1.5 space-y-1.5"
+                      >
+                        <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-slate-800">
+                          <img
+                            src={imgUrl}
+                            alt={`Galeri ${idx + 1}`}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveGalleryImage(idx)}
+                            title="Hapus foto dari galeri"
+                            className="absolute top-1 right-1 p-1 rounded-md bg-rose-600/90 hover:bg-rose-500 text-white cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/80 text-[10px] font-mono text-slate-200">
+                            #{idx + 1}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 text-[10px]">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => handleMoveGalleryImage(idx, -1)}
+                              className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 cursor-pointer"
+                              title="Geser kiri"
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === formGalleryImages.length - 1}
+                              onClick={() => handleMoveGalleryImage(idx, 1)}
+                              className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 cursor-pointer"
+                              title="Geser kanan"
+                            >
+                              →
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setFormImage(imgUrl)}
+                            className="px-1.5 py-0.5 rounded bg-teal-500/15 hover:bg-teal-500/30 text-teal-300 font-semibold cursor-pointer truncate"
+                            title="Jadikan Foto Utama"
+                          >
+                            Utama
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500 italic">
+                    Belum ada foto galeri tambahan. Unggah file atau tambahkan URL di atas agar tampil di halaman detail produk.
+                  </p>
                 )}
               </div>
 

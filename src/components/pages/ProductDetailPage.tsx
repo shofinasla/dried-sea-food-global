@@ -43,10 +43,16 @@ export default function ProductDetailPage({
   const localizedProduct = getLocalizedCommodity(product, currentLang);
   const localizedAllProducts = allProducts.map((p) => getLocalizedCommodity(p, currentLang));
 
-  const images =
-    localizedProduct.galleryImages && localizedProduct.galleryImages.length > 0
-      ? localizedProduct.galleryImages
-      : [localizedProduct.imageUrl || '/images/products/exp-teri-nasi-1.png'];
+  const rawImages = [
+    localizedProduct.imageUrl,
+    ...(Array.isArray(localizedProduct.galleryImages) ? localizedProduct.galleryImages : [])
+  ]
+    .map((u) => (typeof u === 'string' ? u.trim() : ''))
+    .filter(Boolean);
+  const images = Array.from(new Set(rawImages));
+  if (images.length === 0) {
+    images.push('/images/products/exp-teri-nasi-1.png');
+  }
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
