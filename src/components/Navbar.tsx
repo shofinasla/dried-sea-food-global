@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   Fish,
-  ShieldCheck,
   Mail,
   Menu,
   X,
@@ -26,16 +25,13 @@ interface NavbarProps {
 }
 
 export default function Navbar({
-  onOpenSSLModal,
   onScrollTo,
-  onNavigate,
-  activeVisitors = 42
+  onNavigate
 }: NavbarProps) {
   const {
     currentLang,
     subPath,
     setLanguage,
-    t,
     ui,
     availableLanguages,
     currentLanguageOption,
@@ -127,44 +123,9 @@ export default function Navbar({
   return (
     <header className={`sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-200/90 transition-all duration-300 ${isScrolled ? 'shadow-md' : 'shadow-xs'}`}>
 
-      {/* 1. TOP ENTERPRISE STATUS & COMPLIANCE BAR */}
+      {/* 1. TOP ENTERPRISE UTILITY BAR */}
       <div className="bg-slate-50 border-b border-slate-200/80 py-1.5 px-3 sm:px-6 text-xs text-slate-600">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-
-          {/* Left: Security & Official Accreditations */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <button
-              onClick={onOpenSSLModal}
-              id="top-ssl-badge-btn"
-              title="Official Certifications: HACCP Grade A, BKIPM KKP RI, TLS 1.3 EV SSL"
-              className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#009bb3] font-medium transition-colors cursor-pointer shrink-0"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#009bb3] shrink-0" />
-              <span className="font-bold text-slate-900 text-[11px] sm:text-xs">{t.topBar.sslVerified}</span>
-              <span className="text-slate-300 hidden sm:inline">•</span>
-              <span className="text-[11px] text-slate-600 hidden sm:inline">BKIPM KKP RI</span>
-              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px] hidden md:inline">
-                {ui.navbar.qualityBadge}
-              </span>
-            </button>
-
-            <span className="text-slate-300 hidden md:inline">|</span>
-
-            {/* Live Global Activity Indicator */}
-            <div
-              id="top-bar-live-analytics-badge"
-              title={ui.navbar.verifiedBuyers}
-              className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-slate-600 shrink-0 select-none"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#009bb3] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#009bb3]"></span>
-              </span>
-              <span>
-                <strong className="text-[#009bb3] font-mono font-bold">{activeVisitors}</strong> {ui.navbar.verifiedBuyers}
-              </span>
-            </div>
-          </div>
+        <div className="max-w-7xl mx-auto flex items-center justify-end gap-3">
 
           {/* Right: Direct Hotline & International Language Switcher */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">

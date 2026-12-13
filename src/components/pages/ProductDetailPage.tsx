@@ -96,7 +96,7 @@ export default function ProductDetailPage({
   const isActiveImageFailed = Boolean(failedImages[activeImageIndex]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20">
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-14">
       {/* Top Breadcrumb & Back Navigation */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -134,7 +134,7 @@ export default function ProductDetailPage({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column: Sticky Gallery + Permits & Destinations */}
-          <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+          <div className="lg:col-span-5 lg:sticky lg:top-32 space-y-5">
             <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
               <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100">
                 {!isActiveImageFailed ? (

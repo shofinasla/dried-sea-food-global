@@ -47,8 +47,7 @@ interface FooterProps {
 }
 
 export default function Footer({
-  onNavigate,
-  onOpenSSLModal
+  onNavigate
 }: FooterProps) {
   const { currentLang, ui, getLocalizedPath } = useTranslation();
 
@@ -82,13 +81,6 @@ export default function Footer({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onOpenSSLModal}
-              className="px-3.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-semibold hover:bg-cyan-100 transition-colors cursor-pointer"
-            >
-              TLS 1.3 256-Bit SSL
-            </button>
             <button
               type="button"
               onClick={() => handleNav('/request-quote')}
@@ -291,11 +283,7 @@ export default function Footer({
               </a>
             </div>
 
-            <button type="button" onClick={onOpenSSLModal} className="hover:text-[#009bb3] cursor-pointer">{footerTexts.tlsVerified}</button>
-            <span>•</span>
             <button type="button" onClick={() => handleNav('/request-quote')} className="hover:text-[#009bb3] cursor-pointer">{footerTexts.officialRfq}</button>
-            <span>•</span>
-            <button type="button" onClick={() => handleNav('/admin')} className="text-slate-400 hover:text-slate-600 cursor-pointer">{footerTexts.adminPortal}</button>
           </div>
         </div>
       </div>

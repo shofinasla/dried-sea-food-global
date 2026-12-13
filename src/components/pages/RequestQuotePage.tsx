@@ -148,7 +148,7 @@ export default function RequestQuotePage({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20">
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-14">
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -520,11 +520,6 @@ export default function RequestQuotePage({
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Lapangan, Morodemak, Kec. Bonang, Kabupaten Demak, Jawa Tengah 59552, Indonesia.
                 </p>
-                <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-400 space-y-1 font-mono">
-                  <div>NIB: 1408230135849</div>
-                  <div>P-IRT: 5023315010556-31</div>
-                  <div>AHU: AHU-0034189.AH.01.01.2014</div>
-                </div>
               </div>
             </div>
           </div>

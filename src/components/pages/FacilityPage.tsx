@@ -22,7 +22,7 @@ export default function FacilityPage({
   const facilities = (items || []).map((item) => getLocalizedGalleryItem(item, currentLang));
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20">
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-14">
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

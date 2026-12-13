@@ -567,7 +567,7 @@ export default function App() {
           activeSection={activeSection}
           activeVisitors={liveVisitors}
         />
-        <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 pt-24">
+        <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 py-12">
           <div className="w-10 h-10 border-2 border-[#009bb3]/30 border-t-[#009bb3] rounded-full animate-spin" />
           <div className="text-xs font-medium text-slate-500">{ui.common.loadingSupabase}</div>
         </div>
