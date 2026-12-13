@@ -1,4 +1,4 @@
-import type { BlogPost, ExportCommodity } from '../src/types';
+import type { BlogPost, ExportCommodity, ProductCategory } from '../src/types';
 
 export const SITEMAP_BASE_URL = 'https://www.driedseafoodglobal.com';
 export const SITEMAP_LOCALES = ['en', 'id', 'zh', 'ja', 'ko', 'ar', 'es', 'fr', 'de', 'vi', 'ru'] as const;
@@ -88,7 +88,8 @@ ${hreflangs}${imageXml}
 
 export function buildSitemapXml(
   products: ExportCommodity[] = [],
-  articles: BlogPost[] = []
+  articles: BlogPost[] = [],
+  categories: ProductCategory[] = []
 ): string {
   const today = new Date().toISOString().split('T')[0];
   const entries: string[] = [];
@@ -104,6 +105,28 @@ export function buildSitemapXml(
           route.priority,
           route.path === '/' ? '/images/hero/tempat-penjemuran-ikan.png' : undefined,
           route.path === '/' ? 'Dried Seafood Global - Indonesian Certified Export Supplier' : undefined
+        )
+      );
+    }
+  }
+
+  for (const cat of categories) {
+    if (cat.isActive === false || !cat.slug) {
+      continue;
+    }
+    const subPath = `/products/category/${encodeURIComponent(cat.slug)}`;
+    const lastMod = cat.updatedAt ? String(cat.updatedAt).split('T')[0] : today;
+
+    for (const locale of SITEMAP_LOCALES) {
+      entries.push(
+        buildUrlEntry(
+          subPath,
+          locale,
+          lastMod,
+          'weekly',
+          '0.85',
+          cat.imageUrl || undefined,
+          cat.nameEn || cat.name
         )
       );
     }

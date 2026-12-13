@@ -14,15 +14,17 @@ import {
   Warehouse,
   Fish
 } from 'lucide-react';
-import { ExportCommodity } from '../../types';
+import { ExportCommodity, ProductCategory } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { getCategoryLabel } from '../../i18n/categoryLabels';
-import { getLocalizedCommodity } from '../../utils/localizedData';
+import { getLocalizedCommodity, getLocalizedProductCategory } from '../../utils/localizedData';
 import { trackMetaEvent } from '../../utils/analytics';
 
 interface ProductDetailPageProps {
   product: ExportCommodity;
   allProducts: ExportCommodity[];
+  categories?: ProductCategory[];
+  onSelectCategorySlug?: (slug: string) => void;
   onSelectProduct: (p: ExportCommodity) => void;
   onRequestQuote: (productName: string) => void;
   onRequestSample: (productName: string) => void;
@@ -33,6 +35,8 @@ interface ProductDetailPageProps {
 export default function ProductDetailPage({
   product,
   allProducts,
+  categories = [],
+  onSelectCategorySlug,
   onSelectProduct,
   onRequestQuote,
   onRequestSample,
@@ -80,7 +84,12 @@ export default function ProductDetailPage({
     .slice(0, 3);
 
   const d = ui.productDetail;
-  const categoryLabel = getCategoryLabel('product', localizedProduct.category, currentLang);
+  const matchedDbCategory = categories.find(
+    (cat) => cat.id === localizedProduct.categoryId || cat.name.toLowerCase() === localizedProduct.category.trim().toLowerCase()
+  );
+  const categoryLabel = matchedDbCategory
+    ? getLocalizedProductCategory(matchedDbCategory, currentLang).name
+    : getCategoryLabel('product', localizedProduct.category, currentLang);
   const productFaqs = d.faqs(localizedProduct.name);
 
   const whatsappMessage = encodeURIComponent(
@@ -112,7 +121,17 @@ export default function ProductDetailPage({
               {ui.common.products}
             </button>
             <span aria-hidden="true">/</span>
-            <span className="text-slate-500">{categoryLabel}</span>
+            {matchedDbCategory && onSelectCategorySlug ? (
+              <button
+                type="button"
+                onClick={() => onSelectCategorySlug(matchedDbCategory.slug)}
+                className="hover:text-[#009bb3] transition-colors cursor-pointer"
+              >
+                {categoryLabel}
+              </button>
+            ) : (
+              <span className="text-slate-500">{categoryLabel}</span>
+            )}
             <span aria-hidden="true">/</span>
             <span className="text-slate-900 font-semibold truncate max-w-[220px] sm:max-w-md">
               {localizedProduct.name}

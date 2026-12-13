@@ -8,14 +8,15 @@ import {
   Eye,
   Download
 } from 'lucide-react';
-import { ExportCommodity } from '../types';
+import { ExportCommodity, ProductCategory } from '../types';
 import { useTranslation } from '../i18n/LanguageContext';
 import { getAllCategoryLabel, getCategoryLabel } from '../i18n/categoryLabels';
-import { getLocalizedCommodity } from '../utils/localizedData';
+import { getLocalizedCommodity, getLocalizedProductCategory } from '../utils/localizedData';
 import { trackMetaEvent } from '../utils/analytics';
 
 interface ExportCommoditiesProps {
   products: ExportCommodity[];
+  categories?: ProductCategory[];
   onSelectCommodityForQuote: (commodityName: string) => void;
   onSelectProduct?: (product: ExportCommodity) => void;
   onOpenCatalogModal: () => void;
@@ -24,6 +25,7 @@ interface ExportCommoditiesProps {
 
 export default function ExportCommodities({ 
   products,
+  categories: supabaseCategories = [],
   onSelectCommodityForQuote,
   onSelectProduct,
   onOpenCatalogModal,
@@ -35,15 +37,37 @@ export default function ExportCommodities({
 
   const localizedProducts = products.map(item => getLocalizedCommodity(item, currentLang));
 
+  const sortedActiveDbCategories = supabaseCategories
+    .filter((cat) => cat.isActive !== false)
+    .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || a.name.localeCompare(b.name));
+
   const categories = [
     { id: 'all', label: getAllCategoryLabel('product', currentLang) },
-    ...Array.from(new Set(localizedProducts.map(item => item.category.trim()).filter(Boolean)))
-      .sort((first, second) => first.localeCompare(second))
-      .map(category => ({ id: category, label: getCategoryLabel('product', category, currentLang) }))
+    ...sortedActiveDbCategories.map((cat) => ({
+      id: cat.id,
+      label: getLocalizedProductCategory(cat, currentLang).name
+    }))
   ];
 
+  const getProductCategoryLabel = (item: ExportCommodity): string => {
+    const matched = sortedActiveDbCategories.find(
+      (cat) => cat.id === item.categoryId || cat.name.toLowerCase() === item.category.trim().toLowerCase()
+    );
+    if (matched) {
+      return getLocalizedProductCategory(matched, currentLang).name;
+    }
+    return getCategoryLabel('product', item.category, currentLang);
+  };
+
+  const selectedCategoryObj = sortedActiveDbCategories.find((c) => c.id === selectedCategory);
+
   const filteredCommodities = localizedProducts.filter(item => {
-    const matchesCategory = selectedCategory === 'all' || item.category.trim() === selectedCategory.trim();
+    const matchesCategory =
+      selectedCategory === 'all' ||
+      item.categoryId === selectedCategory ||
+      (selectedCategoryObj &&
+        (item.category.trim().toLowerCase() === selectedCategoryObj.name.trim().toLowerCase() ||
+          item.category.trim().toLowerCase() === selectedCategoryObj.slug.trim().toLowerCase()));
     const q = searchQuery.toLowerCase();
     const matchesSearch = q === '' || 
       item.name.toLowerCase().includes(q) ||
@@ -168,7 +192,7 @@ export default function ExportCommodities({
                     {/* Category & Origin Tags */}
                     <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex flex-wrap gap-1 sm:gap-1.5 max-w-[70%]">
                       <span className="px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 text-slate-900 text-[8px] sm:text-[10px] font-extrabold uppercase shadow-2xs truncate">
-                        {getCategoryLabel('product', item.category, currentLang)}
+                        {getProductCategoryLabel(item)}
                       </span>
                       {item.featured && (
                         <span className="hidden xs:inline-flex sm:inline-flex px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-[8px] sm:text-[10px] font-extrabold uppercase shadow-sm">

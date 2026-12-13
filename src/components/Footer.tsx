@@ -8,6 +8,8 @@ import {
 import { COMPANY_PROFILE } from '../data/initialData';
 import { useTranslation } from '../i18n/LanguageContext';
 import { trackMetaEvent } from '../utils/analytics';
+import { ProductCategory } from '../types';
+import { getLocalizedProductCategory } from '../utils/localizedData';
 
 // Official Vector Social Media Icons
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -37,6 +39,7 @@ function ThreadsIcon({ className = "w-4 h-4" }: { className?: string }) {
 }
 
 interface FooterProps {
+  categories?: ProductCategory[];
   onScrollTo: (id: string) => void;
   onNavigate?: (path: string) => void;
   onOpenCompany: () => void;
@@ -47,9 +50,22 @@ interface FooterProps {
 }
 
 export default function Footer({
+  categories = [],
   onNavigate
 }: FooterProps) {
   const { currentLang, ui, getLocalizedPath } = useTranslation();
+
+  const activeCategoryLinks = categories
+    .filter((cat) => cat.isActive !== false)
+    .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || a.name.localeCompare(b.name))
+    .map((cat) => {
+      const localized = getLocalizedProductCategory(cat, currentLang);
+      return {
+        id: cat.id,
+        label: localized.name,
+        path: `/products/category/${encodeURIComponent(cat.slug)}`
+      };
+    });
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -192,8 +208,8 @@ export default function Footer({
           <div className="space-y-2.5">
             <h4 className="text-xs font-bold text-slate-950 uppercase tracking-wider">{footerTexts.productsTitle}</h4>
             <ul className="space-y-1.5">
-              {footerTexts.productLinks.map((item, i) => (
-                <li key={i}>
+              {activeCategoryLinks.map((item) => (
+                <li key={item.id}>
                   <button type="button" onClick={() => handleNav(item.path)} className="text-slate-600 hover:text-[#009bb3] transition-colors cursor-pointer text-left">
                     {item.label}
                   </button>

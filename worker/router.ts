@@ -18,31 +18,37 @@ import {
 } from './supabase';
 import {
   addArticleComment,
+  CategoryOperationError,
   createArticle,
   createGalleryItem,
   createInquiry,
   createProduct,
+  createProductCategory,
   deleteArticle,
   deleteGalleryItem,
   deleteInquiry,
   deleteProduct,
+  deleteProductCategory,
   getArticleByIdOrSlug,
   getArticles,
   getGalleryItems,
   getInquiries,
   getProductByIdOrSlug,
   getProductCategories,
+  getProductCategoryByIdOrSlug,
   getProducts,
   getSeoSettings,
   getSiteContent,
   getWebsiteSettings,
-  normalizeProductCategory,
+  reorderProductCategories,
+  resolveProductCategoryFromDb,
   saveSeoSettings,
   saveWebsiteSettings,
   updateArticle,
   updateGalleryItem,
   updateInquiryStatus,
   updateProduct,
+  updateProductCategory,
   uploadMediaToSupabaseStorage
 } from './supabase-data';
 
@@ -393,8 +399,9 @@ export async function handleApiRequest(
       if (!user) return jsonResponse({ success: false, error: 'Unauthorized' }, 401, {}, corsOrigin);
 
       const supabase = await getSupabaseServiceClient(env);
-      const [products, articles, inquiries, gallery] = await Promise.all([
+      const [products, categories, articles, inquiries, gallery] = await Promise.all([
         getProducts(supabase, { includeDrafts: true }),
+        getProductCategories(supabase, { includeInactive: true }),
         getArticles(supabase, { includeDrafts: true }),
         getInquiries(supabase),
         getGalleryItems(supabase, { includeDrafts: true })
@@ -408,6 +415,8 @@ export async function handleApiRequest(
             publishedProducts: products.filter((c) => c.status === 'published').length,
             draftProducts: products.filter((c) => c.status === 'draft').length,
             archivedProducts: products.filter((c) => c.status === 'archived').length,
+            totalCategories: categories.length,
+            activeCategories: categories.filter((cat) => cat.isActive !== false).length,
             totalArticles: articles.length,
             publishedArticles: articles.filter((p) => p.status === 'published').length,
             draftArticles: articles.filter((p) => p.status === 'draft').length,
@@ -432,8 +441,114 @@ export async function handleApiRequest(
     if (pathname === '/api/categories') {
       if (method !== 'GET') return methodNotAllowed(['GET'], corsOrigin);
       const supabase = await getSupabaseServiceClient(env);
-      const categories = await getProductCategories(supabase);
+      const categories = await getProductCategories(supabase, {
+        includeInactive: false,
+        withCounts: true
+      });
       return jsonResponse({ success: true, categories }, 200, {}, corsOrigin);
+    }
+
+    if (pathname.startsWith('/api/categories/')) {
+      if (method !== 'GET') return methodNotAllowed(['GET'], corsOrigin);
+      const slugOrId = decodeURIComponent(pathname.replace('/api/categories/', '').trim());
+      if (!slugOrId) {
+        return jsonResponse({ success: false, error: 'Slug kategori wajib diisi.' }, 400, {}, corsOrigin);
+      }
+      const supabase = await getSupabaseServiceClient(env);
+      const category = await getProductCategoryByIdOrSlug(supabase, slugOrId, false);
+      if (!category || !category.isActive) {
+        return jsonResponse({ success: false, error: 'Kategori produk tidak ditemukan.' }, 404, {}, corsOrigin);
+      }
+      return jsonResponse({ success: true, category }, 200, {}, corsOrigin);
+    }
+
+    if (pathname === '/api/admin/categories') {
+      const user = await authenticateRequest(request, env);
+      if (!user) return jsonResponse({ success: false, error: 'Unauthorized' }, 401, {}, corsOrigin);
+      const supabase = await getSupabaseServiceClient(env);
+
+      if (method === 'GET') {
+        const categories = await getProductCategories(supabase, {
+          includeInactive: true,
+          withCounts: true
+        });
+        return jsonResponse({ success: true, categories, total: categories.length }, 200, {}, corsOrigin);
+      }
+
+      if (method === 'POST') {
+        const body = (await request.json().catch(() => ({}))) as any;
+        const created = await createProductCategory(supabase, {
+          id: body.id,
+          name: body.name,
+          nameEn: body.nameEn,
+          nameAr: body.nameAr,
+          slug: body.slug,
+          description: body.description,
+          descriptionEn: body.descriptionEn,
+          descriptionAr: body.descriptionAr,
+          imageUrl: body.imageUrl,
+          storagePath: body.storagePath,
+          sortOrder: body.sortOrder != null ? Number(body.sortOrder) : undefined,
+          isActive: body.isActive !== false,
+          seoTitle: body.seoTitle,
+          seoDescription: body.seoDescription
+        });
+        return jsonResponse({ success: true, category: created }, 201, {}, corsOrigin);
+      }
+
+      return methodNotAllowed(['GET', 'POST'], corsOrigin);
+    }
+
+    if (pathname === '/api/admin/categories/reorder') {
+      const user = await authenticateRequest(request, env);
+      if (!user) return jsonResponse({ success: false, error: 'Unauthorized' }, 401, {}, corsOrigin);
+      if (method !== 'PUT' && method !== 'PATCH' && method !== 'POST') {
+        return methodNotAllowed(['PUT', 'PATCH', 'POST'], corsOrigin);
+      }
+      const body = (await request.json().catch(() => ({}))) as any;
+      const orderedIds = Array.isArray(body.orderedIds) ? body.orderedIds.map((v: any) => String(v)) : [];
+      const supabase = await getSupabaseServiceClient(env);
+      const categories = await reorderProductCategories(supabase, orderedIds);
+      return jsonResponse({ success: true, categories }, 200, {}, corsOrigin);
+    }
+
+    if (pathname.startsWith('/api/admin/categories/')) {
+      const user = await authenticateRequest(request, env);
+      if (!user) return jsonResponse({ success: false, error: 'Unauthorized' }, 401, {}, corsOrigin);
+      const supabase = await getSupabaseServiceClient(env);
+      const id = decodeURIComponent(pathname.replace('/api/admin/categories/', '').trim());
+
+      if (method === 'GET') {
+        const category = await getProductCategoryByIdOrSlug(supabase, id, true);
+        if (!category) {
+          return jsonResponse({ success: false, error: 'Kategori produk tidak ditemukan.' }, 404, {}, corsOrigin);
+        }
+        return jsonResponse({ success: true, category }, 200, {}, corsOrigin);
+      }
+
+      if (method === 'PUT' || method === 'PATCH') {
+        const body = (await request.json().catch(() => ({}))) as any;
+        const updated = await updateProductCategory(supabase, id, body, bucket);
+        if (!updated) {
+          return jsonResponse({ success: false, error: 'Kategori produk tidak ditemukan.' }, 404, {}, corsOrigin);
+        }
+        return jsonResponse({ success: true, category: updated }, 200, {}, corsOrigin);
+      }
+
+      if (method === 'DELETE') {
+        const result = await deleteProductCategory(supabase, id, bucket);
+        if (!result.deleted) {
+          return jsonResponse({ success: false, error: 'Kategori produk tidak ditemukan.' }, 404, {}, corsOrigin);
+        }
+        return jsonResponse(
+          { success: true, message: 'Kategori produk berhasil dihapus dari Supabase.' },
+          200,
+          {},
+          corsOrigin
+        );
+      }
+
+      return methodNotAllowed(['GET', 'PUT', 'PATCH', 'DELETE'], corsOrigin);
     }
 
     if (pathname === '/api/site-content') {
@@ -476,8 +591,19 @@ export async function handleApiRequest(
       if (method !== 'GET') return methodNotAllowed(['GET'], corsOrigin);
       const idOrSlug = decodeURIComponent(pathname.replace('/api/products/', ''));
       const supabase = await getSupabaseServiceClient(env);
-      const product = await getProductByIdOrSlug(supabase, idOrSlug);
-      if (!product || product.status === 'draft' || product.status === 'archived') {
+      const [product, allCategories] = await Promise.all([
+        getProductByIdOrSlug(supabase, idOrSlug),
+        getProductCategories(supabase, { includeInactive: true }).catch(() => [])
+      ]);
+      const parentCategory = product
+        ? allCategories.find((cat) => cat.id === product.categoryId || cat.name === product.category)
+        : undefined;
+      if (
+        !product ||
+        product.status === 'draft' ||
+        product.status === 'archived' ||
+        (parentCategory && !parentCategory.isActive)
+      ) {
         return jsonResponse({ success: false, error: 'Produk tidak ditemukan.' }, 404, {}, corsOrigin);
       }
       return jsonResponse({ success: true, product }, 200, {}, corsOrigin);
@@ -498,11 +624,11 @@ export async function handleApiRequest(
 
       if (method === 'POST') {
         const body = (await request.json().catch(() => ({}))) as any;
-        if (!body.name || !body.category) {
+        if (!body.name || (!body.category && !body.categoryId)) {
           return jsonResponse({ success: false, error: 'Nama produk dan kategori wajib diisi.' }, 400, {}, corsOrigin);
         }
 
-        const cat = normalizeProductCategory(body.category);
+        const cat = await resolveProductCategoryFromDb(supabase, body.category, body.categoryId);
         const generatedId = body.id || `exp-prod-${Date.now()}`;
         const baseSlug = slugify(body.slug || body.name || generatedId);
 
@@ -516,6 +642,7 @@ export async function handleApiRequest(
           slug: baseSlug,
           sku: body.sku || `DSG-${Math.floor(1000 + Math.random() * 9000)}`,
           category: cat.name,
+          categoryId: cat.id,
           hsCode: body.hsCode || '0305.59.21',
           origin: body.origin || 'Perairan Indonesia',
           originEn: body.originEn || undefined,
@@ -1230,6 +1357,20 @@ Kembalikan JSON valid:
       corsOrigin
     );
   } catch (err: any) {
+    if (err instanceof CategoryOperationError) {
+      return jsonResponse(
+        {
+          success: false,
+          code: err.code,
+          productCount: err.productCount,
+          error: err.message
+        },
+        err.status,
+        {},
+        corsOrigin
+      );
+    }
+
     if (err instanceof SupabaseConfigError) {
       return jsonResponse(
         {

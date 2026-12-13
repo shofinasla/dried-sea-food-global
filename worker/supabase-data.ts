@@ -5,42 +5,71 @@ import type {
   ContactInquiry,
   ExportCommodity,
   GalleryItem,
+  ProductCategory,
   SEOSettings
 } from '../src/types';
 
 export type CommoditySpecification = NonNullable<ExportCommodity['specification']>;
 
-const CATEGORY_SLUG_MAP: Record<string, { id: string; name: string }> = {
-  'ikan-teri-bilis-kering': { id: 'cat-teri', name: 'Ikan Teri & Bilis Kering' },
-  'teri-nasi': { id: 'cat-teri', name: 'Ikan Teri & Bilis Kering' },
-  'ikan teri & bilis kering': { id: 'cat-teri', name: 'Ikan Teri & Bilis Kering' },
-  'ikan-asin-olahan-tradisional': { id: 'cat-ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
-  'ikan-asin': { id: 'cat-ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
-  'ikan asin olahan tradisional': { id: 'cat-ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
-  'cumi-sotong-kering': { id: 'cat-cumi', name: 'Cumi & Sotong Kering' },
-  'cumi-kering': { id: 'cat-cumi', name: 'Cumi & Sotong Kering' },
-  'cumi & sotong kering': { id: 'cat-cumi', name: 'Cumi & Sotong Kering' },
-  'gelembung-ikan-fish-maw': { id: 'cat-fish-maw', name: 'Gelembung Ikan / Fish Maw' },
-  'fish-maw': { id: 'cat-fish-maw', name: 'Gelembung Ikan / Fish Maw' },
-  'gelembung ikan / fish maw': { id: 'cat-fish-maw', name: 'Gelembung Ikan / Fish Maw' },
-  'teripang-hasil-laut-eksklusif': { id: 'cat-eksklusif', name: 'Teripang & Hasil Laut Eksklusif' },
-  'olahan-laut': { id: 'cat-eksklusif', name: 'Teripang & Hasil Laut Eksklusif' },
-  'teripang & hasil laut eksklusif': { id: 'cat-eksklusif', name: 'Teripang & Hasil Laut Eksklusif' },
-  'hasil-laut-pangan': { id: 'cat-pangan', name: 'Hasil Laut & Pangan' },
-  'hasil laut & pangan': { id: 'cat-pangan', name: 'Hasil Laut & Pangan' }
+export class CategoryOperationError extends Error {
+  status: number;
+  code: string;
+  productCount?: number;
+
+  constructor(message: string, status = 400, code = 'CATEGORY_ERROR', productCount?: number) {
+    super(message);
+    this.name = 'CategoryOperationError';
+    this.status = status;
+    this.code = code;
+    this.productCount = productCount;
+  }
+}
+
+// Legacy alias lookup ONLY used as fallback to map historical string inputs to canonical Supabase IDs
+const LEGACY_CATEGORY_ALIASES: Record<string, { id: string; slug: string; name: string }> = {
+  'cat-teri': { id: 'cat-teri', slug: 'ikan-teri-bilis', name: 'Ikan Teri & Bilis Kering' },
+  'ikan-teri-bilis': { id: 'cat-teri', slug: 'ikan-teri-bilis', name: 'Ikan Teri & Bilis Kering' },
+  'ikan-teri-bilis-kering': { id: 'cat-teri', slug: 'ikan-teri-bilis', name: 'Ikan Teri & Bilis Kering' },
+  'teri-nasi': { id: 'cat-teri', slug: 'ikan-teri-bilis', name: 'Ikan Teri & Bilis Kering' },
+  'ikan teri & bilis kering': { id: 'cat-teri', slug: 'ikan-teri-bilis', name: 'Ikan Teri & Bilis Kering' },
+  'cat-ikan-asin': { id: 'cat-ikan-asin', slug: 'ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
+  'ikan-asin-olahan-tradisional': { id: 'cat-ikan-asin', slug: 'ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
+  'ikan-asin': { id: 'cat-ikan-asin', slug: 'ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
+  'ikan asin olahan tradisional': { id: 'cat-ikan-asin', slug: 'ikan-asin', name: 'Ikan Asin Olahan Tradisional' },
+  'cat-cumi': { id: 'cat-cumi', slug: 'cumi-sotong', name: 'Cumi & Sotong Kering' },
+  'cumi-sotong': { id: 'cat-cumi', slug: 'cumi-sotong', name: 'Cumi & Sotong Kering' },
+  'cumi-sotong-kering': { id: 'cat-cumi', slug: 'cumi-sotong', name: 'Cumi & Sotong Kering' },
+  'cumi-kering': { id: 'cat-cumi', slug: 'cumi-sotong', name: 'Cumi & Sotong Kering' },
+  'cumi & sotong kering': { id: 'cat-cumi', slug: 'cumi-sotong', name: 'Cumi & Sotong Kering' },
+  'cat-fish-maw': { id: 'cat-fish-maw', slug: 'fish-maw', name: 'Gelembung Ikan / Fish Maw' },
+  'gelembung-ikan-fish-maw': { id: 'cat-fish-maw', slug: 'fish-maw', name: 'Gelembung Ikan / Fish Maw' },
+  'fish-maw': { id: 'cat-fish-maw', slug: 'fish-maw', name: 'Gelembung Ikan / Fish Maw' },
+  'gelembung ikan / fish maw': { id: 'cat-fish-maw', slug: 'fish-maw', name: 'Gelembung Ikan / Fish Maw' },
+  'cat-teripang': { id: 'cat-teripang', slug: 'teripang', name: 'Teripang & Hasil Laut Eksklusif' },
+  'cat-eksklusif': { id: 'cat-teripang', slug: 'teripang', name: 'Teripang & Hasil Laut Eksklusif' },
+  'teripang': { id: 'cat-teripang', slug: 'teripang', name: 'Teripang & Hasil Laut Eksklusif' },
+  'teripang-hasil-laut-eksklusif': { id: 'cat-teripang', slug: 'teripang', name: 'Teripang & Hasil Laut Eksklusif' },
+  'olahan-laut': { id: 'cat-teripang', slug: 'teripang', name: 'Teripang & Hasil Laut Eksklusif' },
+  'teripang & hasil laut eksklusif': { id: 'cat-teripang', slug: 'teripang', name: 'Teripang & Hasil Laut Eksklusif' },
+  'cat-olahan': { id: 'cat-olahan', slug: 'hasil-laut-pangan', name: 'Hasil Laut & Pangan' },
+  'cat-pangan': { id: 'cat-olahan', slug: 'hasil-laut-pangan', name: 'Hasil Laut & Pangan' },
+  'hasil-laut-pangan': { id: 'cat-olahan', slug: 'hasil-laut-pangan', name: 'Hasil Laut & Pangan' },
+  'hasil laut & pangan': { id: 'cat-olahan', slug: 'hasil-laut-pangan', name: 'Hasil Laut & Pangan' }
 };
 
-export function normalizeProductCategory(rawCategory?: string | null): { id: string; name: string } {
+export function normalizeProductCategory(rawCategory?: string | null): { id: string; slug: string; name: string } {
   const value = String(rawCategory || '').trim();
   if (!value) {
-    return { id: 'cat-teri', name: 'Ikan Teri & Bilis Kering' };
+    return { id: 'cat-teri', slug: 'ikan-teri-bilis', name: 'Ikan Teri & Bilis Kering' };
   }
   const key = value.toLowerCase();
-  if (CATEGORY_SLUG_MAP[key]) {
-    return CATEGORY_SLUG_MAP[key];
+  if (LEGACY_CATEGORY_ALIASES[key]) {
+    return LEGACY_CATEGORY_ALIASES[key];
   }
+  const generatedSlug = slugify(value);
   return {
-    id: `cat-${key.replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`,
+    id: `cat-${generatedSlug}`,
+    slug: generatedSlug,
     name: value
   };
 }
@@ -217,7 +246,7 @@ async function cleanupOrphanStoragePaths(
 
   for (const path of uniquePaths) {
     try {
-      const [{ count: galCount }, { count: prodCount }, { count: artCount }] = await Promise.all([
+      const [{ count: galCount }, { count: prodCount }, { count: artCount }, catRes] = await Promise.all([
         supabase
           .from('gallery')
           .select('id', { count: 'exact', head: true })
@@ -229,10 +258,15 @@ async function cleanupOrphanStoragePaths(
         supabase
           .from('articles')
           .select('id', { count: 'exact', head: true })
-          .or(`storage_path.eq.${path},cover_image.ilike.%${path}%,image_url.ilike.%${path}%`)
+          .or(`storage_path.eq.${path},cover_image.ilike.%${path}%,image_url.ilike.%${path}%`),
+        supabase
+          .from('product_categories')
+          .select('id', { count: 'exact', head: true })
+          .or(`storage_path.eq.${path},image_url.ilike.%${path}%`)
       ]);
 
-      const totalRefs = (galCount || 0) + (prodCount || 0) + (artCount || 0);
+      const catCount = catRes.error ? 0 : (catRes.count || 0);
+      const totalRefs = (galCount || 0) + (prodCount || 0) + (artCount || 0) + catCount;
       if (totalRefs === 0) {
         await supabase.storage.from(bucket).remove([path]);
       }
@@ -243,35 +277,515 @@ async function cleanupOrphanStoragePaths(
 }
 
 // -------------------------------------------------------------------
-// PRODUCT CATEGORIES REPOSITORY
+// PRODUCT CATEGORIES REPOSITORY (SUPABASE SINGLE SOURCE OF TRUTH)
 // -------------------------------------------------------------------
-export async function getProductCategories(supabase: SupabaseClient) {
-  const { data, error } = await supabase
-    .from('product_categories')
-    .select('*')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
-
-  if (error) {
-    throw new Error(`Gagal memuat kategori produk: ${error.message}`);
-  }
-
-  return (data || []).map((row: any) => ({
+function rowToProductCategory(row: any, productCount?: number): ProductCategory {
+  return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     nameEn: row.name_en || undefined,
     nameAr: row.name_ar || undefined,
     description: row.description || undefined,
+    descriptionEn: row.description_en || undefined,
+    descriptionAr: row.description_ar || undefined,
+    imageUrl: row.image_url || undefined,
+    storagePath: row.storage_path || undefined,
     sortOrder: Number(row.sort_order ?? 0),
-    isActive: Boolean(row.is_active)
-  }));
+    isActive: row.is_active !== false,
+    seoTitle: row.seo_title || undefined,
+    seoDescription: row.seo_description || undefined,
+    productCount,
+    createdAt: row.created_at || undefined,
+    updatedAt: row.updated_at || undefined
+  };
+}
+
+function isValidCategorySlug(slug: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+
+function doesProductBelongToCategory(productRow: any, cat: ProductCategory): boolean {
+  const prodCatId = String(productRow.category_id || '').trim();
+  const prodCatText = String(productRow.category || '').trim().toLowerCase();
+
+  if (prodCatId && prodCatId === cat.id) return true;
+  if (prodCatId === 'cat-eksklusif' && cat.id === 'cat-teripang') return true;
+  if (prodCatId === 'cat-pangan' && cat.id === 'cat-olahan') return true;
+
+  if (prodCatText) {
+    if (prodCatText === cat.name.trim().toLowerCase()) return true;
+    if (cat.nameEn && prodCatText === cat.nameEn.trim().toLowerCase()) return true;
+    if (cat.nameAr && prodCatText === cat.nameAr.trim().toLowerCase()) return true;
+    if (prodCatText === cat.slug.trim().toLowerCase()) return true;
+    const alias = LEGACY_CATEGORY_ALIASES[prodCatText];
+    if (alias && alias.id === cat.id) return true;
+  }
+
+  return false;
+}
+
+function isMissingExtendedCategoryColumnError(error: any): boolean {
+  const msg = String(error?.message || '').toLowerCase();
+  const code = String(error?.code || '');
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    msg.includes('description_en') ||
+    msg.includes('description_ar') ||
+    msg.includes('image_url') ||
+    msg.includes('storage_path') ||
+    msg.includes('seo_title') ||
+    msg.includes('seo_description')
+  );
+}
+
+export async function getProductCategories(
+  supabase: SupabaseClient,
+  options: { includeInactive?: boolean; withCounts?: boolean } = {}
+): Promise<ProductCategory[]> {
+  let query = supabase
+    .from('product_categories')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true });
+
+  if (!options.includeInactive) {
+    query = query.eq('is_active', true);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(`Gagal memuat kategori produk: ${error.message}`);
+  }
+
+  const baseCategories = (data || []).map((row: any) => rowToProductCategory(row));
+
+  if (!options.withCounts) {
+    return baseCategories;
+  }
+
+  let prodQuery = supabase
+    .from('products')
+    .select('id, category_id, category, status, is_published');
+
+  if (!options.includeInactive) {
+    prodQuery = prodQuery.eq('is_published', true).not('status', 'in', '(draft,archived)');
+  }
+
+  const { data: productRows, error: prodError } = await prodQuery;
+  if (prodError) {
+    throw new Error(`Gagal menghitung relasi produk kategori: ${prodError.message}`);
+  }
+
+  return baseCategories.map((cat) => {
+    const count = (productRows || []).filter((p: any) => doesProductBelongToCategory(p, cat)).length;
+    return {
+      ...cat,
+      productCount: count
+    };
+  });
+}
+
+export async function getProductCategoryByIdOrSlug(
+  supabase: SupabaseClient,
+  idOrSlug: string,
+  includeInactive: boolean = false
+): Promise<ProductCategory | null> {
+  const categories = await getProductCategories(supabase, {
+    includeInactive,
+    withCounts: true
+  });
+  const target = idOrSlug.trim().toLowerCase();
+  return (
+    categories.find(
+      (c) =>
+        c.id.toLowerCase() === target ||
+        c.slug.toLowerCase() === target ||
+        c.name.toLowerCase() === target
+    ) || null
+  );
+}
+
+export async function resolveProductCategoryFromDb(
+  supabase: SupabaseClient,
+  rawCategoryOrId?: string | null,
+  rawCategoryId?: string | null
+): Promise<ProductCategory> {
+  const categories = await getProductCategories(supabase, { includeInactive: true });
+
+  const normalizedId = String(rawCategoryId || '').trim();
+  const normalizedInput = String(rawCategoryOrId || '').trim();
+  const mappedAliasId =
+    LEGACY_CATEGORY_ALIASES[normalizedId.toLowerCase()]?.id ||
+    LEGACY_CATEGORY_ALIASES[normalizedInput.toLowerCase()]?.id;
+
+  const matched =
+    categories.find((c) => normalizedId && c.id === normalizedId) ||
+    categories.find((c) => mappedAliasId && c.id === mappedAliasId) ||
+    categories.find(
+      (c) =>
+        normalizedInput &&
+        (c.id.toLowerCase() === normalizedInput.toLowerCase() ||
+          c.slug.toLowerCase() === normalizedInput.toLowerCase() ||
+          c.name.toLowerCase() === normalizedInput.toLowerCase() ||
+          (c.nameEn && c.nameEn.toLowerCase() === normalizedInput.toLowerCase()) ||
+          (c.nameAr && c.nameAr.toLowerCase() === normalizedInput.toLowerCase()) ||
+          slugify(c.name) === slugify(normalizedInput))
+    );
+
+  if (matched) {
+    return matched;
+  }
+
+  if (categories.length > 0 && !normalizedInput && !normalizedId) {
+    return categories[0];
+  }
+
+  throw new CategoryOperationError(
+    `Kategori "${normalizedInput || normalizedId}" tidak ditemukan di database Supabase. Tambahkan kategori di menu Kategori Produk terlebih dahulu.`,
+    400,
+    'CATEGORY_NOT_FOUND'
+  );
+}
+
+export async function createProductCategory(
+  supabase: SupabaseClient,
+  input: Partial<ProductCategory>
+): Promise<ProductCategory> {
+  const name = String(input.name || '').trim();
+  if (!name) {
+    throw new CategoryOperationError('Nama kategori wajib diisi.', 400, 'INVALID_CATEGORY_NAME');
+  }
+
+  const rawSlug = String(input.slug || input.nameEn || name).trim();
+  const slug = slugify(rawSlug);
+  if (!slug || !isValidCategorySlug(slug)) {
+    throw new CategoryOperationError(
+      'Slug kategori hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
+      400,
+      'INVALID_CATEGORY_SLUG'
+    );
+  }
+
+  const existingAll = await getProductCategories(supabase, { includeInactive: true });
+
+  if (existingAll.some((c) => c.slug.toLowerCase() === slug.toLowerCase())) {
+    throw new CategoryOperationError(
+      `Slug kategori "${slug}" sudah digunakan. Gunakan slug yang unik.`,
+      409,
+      'DUPLICATE_CATEGORY_SLUG'
+    );
+  }
+  if (existingAll.some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) {
+    throw new CategoryOperationError(
+      `Nama kategori "${name}" sudah terdaftar di database.`,
+      409,
+      'DUPLICATE_CATEGORY_NAME'
+    );
+  }
+
+  let newId = input.id && String(input.id).trim() ? String(input.id).trim() : `cat-${slug}`;
+  if (existingAll.some((c) => c.id === newId)) {
+    newId = `cat-${slug}-${Date.now().toString(36).slice(-4)}`;
+  }
+
+  const maxSort = existingAll.reduce((max, c) => Math.max(max, Number(c.sortOrder || 0)), 0);
+  const now = new Date().toISOString();
+
+  const basePayload: Record<string, any> = {
+    id: newId,
+    slug,
+    name,
+    name_en: input.nameEn ? String(input.nameEn).trim() : null,
+    name_ar: input.nameAr ? String(input.nameAr).trim() : null,
+    description: input.description ? String(input.description).trim() : null,
+    sort_order: input.sortOrder != null && !Number.isNaN(Number(input.sortOrder)) ? Number(input.sortOrder) : maxSort + 1,
+    is_active: input.isActive !== false,
+    created_at: now,
+    updated_at: now
+  };
+
+  const extendedPayload: Record<string, any> = {
+    ...basePayload,
+    description_en: input.descriptionEn ? String(input.descriptionEn).trim() : null,
+    description_ar: input.descriptionAr ? String(input.descriptionAr).trim() : null,
+    image_url: input.imageUrl ? String(input.imageUrl).trim() : null,
+    storage_path:
+      input.storagePath ||
+      extractStoragePathFromUrl(input.imageUrl, 'gallery') ||
+      null,
+    seo_title: input.seoTitle ? String(input.seoTitle).trim() : null,
+    seo_description: input.seoDescription ? String(input.seoDescription).trim() : null
+  };
+
+  const hasExtendedValues = Boolean(
+    extendedPayload.description_en ||
+      extendedPayload.description_ar ||
+      extendedPayload.image_url ||
+      extendedPayload.storage_path ||
+      extendedPayload.seo_title ||
+      extendedPayload.seo_description
+  );
+
+  const { data, error } = await supabase
+    .from('product_categories')
+    .insert([extendedPayload])
+    .select('*')
+    .single();
+
+  if (error) {
+    if (isMissingExtendedCategoryColumnError(error)) {
+      if (hasExtendedValues) {
+        throw new CategoryOperationError(
+          'Kolom tambahan kategori (image_url, seo_title, description_en) belum diterapkan di Supabase. Jalankan migrasi SQL 20261213000100_optimize_product_categories.sql di Supabase SQL Editor.',
+          400,
+          'MIGRATION_REQUIRED'
+        );
+      }
+      const { data: baseData, error: baseError } = await supabase
+        .from('product_categories')
+        .insert([basePayload])
+        .select('*')
+        .single();
+      if (baseError) {
+        throw new Error(`Gagal membuat kategori produk di Supabase: ${baseError.message}`);
+      }
+      return rowToProductCategory(baseData, 0);
+    }
+    throw new Error(`Gagal membuat kategori produk di Supabase: ${error.message}`);
+  }
+
+  return rowToProductCategory(data, 0);
+}
+
+export async function updateProductCategory(
+  supabase: SupabaseClient,
+  id: string,
+  updates: Partial<ProductCategory>,
+  bucket: string = 'gallery'
+): Promise<ProductCategory | null> {
+  const existingAll = await getProductCategories(supabase, { includeInactive: true, withCounts: true });
+  const existing = existingAll.find((c) => c.id === id);
+  if (!existing) return null;
+
+  const nextName = updates.name !== undefined ? String(updates.name).trim() : existing.name;
+  if (!nextName) {
+    throw new CategoryOperationError('Nama kategori tidak boleh kosong.', 400, 'INVALID_CATEGORY_NAME');
+  }
+
+  const nextSlug =
+    updates.slug !== undefined ? slugify(String(updates.slug).trim()) : existing.slug;
+  if (!nextSlug || !isValidCategorySlug(nextSlug)) {
+    throw new CategoryOperationError(
+      'Slug kategori hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
+      400,
+      'INVALID_CATEGORY_SLUG'
+    );
+  }
+
+  if (existingAll.some((c) => c.id !== id && c.slug.toLowerCase() === nextSlug.toLowerCase())) {
+    throw new CategoryOperationError(
+      `Slug kategori "${nextSlug}" sudah digunakan oleh kategori lain.`,
+      409,
+      'DUPLICATE_CATEGORY_SLUG'
+    );
+  }
+
+  if (existingAll.some((c) => c.id !== id && c.name.trim().toLowerCase() === nextName.toLowerCase())) {
+    throw new CategoryOperationError(
+      `Nama kategori "${nextName}" sudah digunakan oleh kategori lain.`,
+      409,
+      'DUPLICATE_CATEGORY_NAME'
+    );
+  }
+
+  const nextImageUrl = updates.imageUrl !== undefined ? (updates.imageUrl?.trim() || null) : (existing.imageUrl || null);
+  const nextStoragePath =
+    updates.storagePath !== undefined
+      ? (updates.storagePath?.trim() || null)
+      : nextImageUrl
+        ? (extractStoragePathFromUrl(nextImageUrl, bucket) || existing.storagePath || null)
+        : null;
+
+  const basePayload: Record<string, any> = {
+    slug: nextSlug,
+    name: nextName,
+    name_en: updates.nameEn !== undefined ? (updates.nameEn?.trim() || null) : (existing.nameEn || null),
+    name_ar: updates.nameAr !== undefined ? (updates.nameAr?.trim() || null) : (existing.nameAr || null),
+    description: updates.description !== undefined ? (updates.description?.trim() || null) : (existing.description || null),
+    sort_order: updates.sortOrder !== undefined ? Number(updates.sortOrder) : existing.sortOrder,
+    is_active: updates.isActive !== undefined ? Boolean(updates.isActive) : existing.isActive,
+    updated_at: new Date().toISOString()
+  };
+
+  const extendedPayload: Record<string, any> = {
+    ...basePayload,
+    description_en:
+      updates.descriptionEn !== undefined
+        ? (updates.descriptionEn?.trim() || null)
+        : (existing.descriptionEn || null),
+    description_ar:
+      updates.descriptionAr !== undefined
+        ? (updates.descriptionAr?.trim() || null)
+        : (existing.descriptionAr || null),
+    image_url: nextImageUrl,
+    storage_path: nextStoragePath,
+    seo_title:
+      updates.seoTitle !== undefined ? (updates.seoTitle?.trim() || null) : (existing.seoTitle || null),
+    seo_description:
+      updates.seoDescription !== undefined
+        ? (updates.seoDescription?.trim() || null)
+        : (existing.seoDescription || null)
+  };
+
+  const triesExtendedWrite =
+    updates.descriptionEn !== undefined ||
+    updates.descriptionAr !== undefined ||
+    updates.imageUrl !== undefined ||
+    updates.storagePath !== undefined ||
+    updates.seoTitle !== undefined ||
+    updates.seoDescription !== undefined;
+
+  let savedRow: any = null;
+  const { data, error } = await supabase
+    .from('product_categories')
+    .update(extendedPayload)
+    .eq('id', id)
+    .select('*')
+    .single();
+
+  if (error) {
+    if (isMissingExtendedCategoryColumnError(error)) {
+      const hasNonEmptyExtendedUpdate = Boolean(
+        (updates.descriptionEn && updates.descriptionEn.trim()) ||
+          (updates.descriptionAr && updates.descriptionAr.trim()) ||
+          (updates.imageUrl && updates.imageUrl.trim()) ||
+          (updates.seoTitle && updates.seoTitle.trim()) ||
+          (updates.seoDescription && updates.seoDescription.trim())
+      );
+      if (triesExtendedWrite && hasNonEmptyExtendedUpdate) {
+        throw new CategoryOperationError(
+          'Kolom tambahan kategori (image_url, seo_title, description_en) belum diterapkan di Supabase. Jalankan migrasi SQL 20261213000100_optimize_product_categories.sql di Supabase SQL Editor.',
+          400,
+          'MIGRATION_REQUIRED'
+        );
+      }
+      const { data: baseData, error: baseError } = await supabase
+        .from('product_categories')
+        .update(basePayload)
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (baseError) {
+        throw new Error(`Gagal memperbarui kategori di Supabase: ${baseError.message}`);
+      }
+      savedRow = baseData;
+    } else {
+      throw new Error(`Gagal memperbarui kategori di Supabase: ${error.message}`);
+    }
+  } else {
+    savedRow = data;
+  }
+
+  // Synchronize category text & category_id across linked products when category name changes
+  if (nextName !== existing.name) {
+    const { data: allProducts } = await supabase
+      .from('products')
+      .select('id, category, category_id');
+
+    const linkedIds = (allProducts || [])
+      .filter((p: any) => doesProductBelongToCategory(p, existing))
+      .map((p: any) => p.id);
+
+    if (linkedIds.length > 0) {
+      await supabase
+        .from('products')
+        .update({ category: nextName, category_id: id, updated_at: new Date().toISOString() })
+        .in('id', linkedIds);
+    }
+  }
+
+  if (existing.storagePath && existing.storagePath !== nextStoragePath) {
+    await cleanupOrphanStoragePaths(supabase, bucket, [
+      existing.storagePath,
+      extractStoragePathFromUrl(existing.imageUrl, bucket)
+    ]);
+  }
+
+  return rowToProductCategory(savedRow, existing.productCount ?? 0);
+}
+
+export async function reorderProductCategories(
+  supabase: SupabaseClient,
+  orderedIds: string[]
+): Promise<ProductCategory[]> {
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    throw new CategoryOperationError('Daftar urutan kategori tidak valid.', 400, 'INVALID_ORDER');
+  }
+
+  const now = new Date().toISOString();
+  await Promise.all(
+    orderedIds.map((id, idx) =>
+      supabase
+        .from('product_categories')
+        .update({ sort_order: idx + 1, updated_at: now })
+        .eq('id', id)
+    )
+  );
+
+  return getProductCategories(supabase, { includeInactive: true, withCounts: true });
+}
+
+export async function deleteProductCategory(
+  supabase: SupabaseClient,
+  id: string,
+  bucket: string = 'gallery'
+): Promise<{ deleted: boolean; productCount: number }> {
+  const existingAll = await getProductCategories(supabase, { includeInactive: true, withCounts: true });
+  const existing = existingAll.find((c) => c.id === id);
+  if (!existing) {
+    return { deleted: false, productCount: 0 };
+  }
+
+  const linkedCount = existing.productCount ?? 0;
+  if (linkedCount > 0) {
+    throw new CategoryOperationError(
+      `Kategori "${existing.name}" tidak dapat dihapus karena masih memiliki ${linkedCount} produk terkait. Pindahkan atau hapus produk tersebut terlebih dahulu.`,
+      409,
+      'CATEGORY_HAS_PRODUCTS',
+      linkedCount
+    );
+  }
+
+  const { error: deleteError } = await supabase
+    .from('product_categories')
+    .delete()
+    .eq('id', id);
+
+  if (deleteError) {
+    if (String(deleteError.code) === '23503') {
+      throw new CategoryOperationError(
+        `Kategori "${existing.name}" masih dirujuk oleh produk di database dan tidak dapat dihapus.`,
+        409,
+        'CATEGORY_HAS_PRODUCTS'
+      );
+    }
+    throw new Error(`Gagal menghapus kategori dari Supabase: ${deleteError.message}`);
+  }
+
+  await cleanupOrphanStoragePaths(supabase, bucket, [
+    existing.storagePath,
+    extractStoragePathFromUrl(existing.imageUrl, bucket)
+  ]);
+
+  return { deleted: true, productCount: 0 };
 }
 
 // -------------------------------------------------------------------
 // PRODUCTS / COMMODITIES REPOSITORY
 // -------------------------------------------------------------------
-function rowToProduct(row: any): ExportCommodity {
+function rowToProduct(row: any, categoryLookup?: ProductCategory[]): ExportCommodity {
   const specObj = safeJsonParse<CommoditySpecification>(
     row.specifications && Object.keys(row.specifications).length > 0 ? row.specifications : row.specification,
     {
@@ -292,6 +806,7 @@ function rowToProduct(row: any): ExportCommodity {
         ? 'draft'
         : 'published';
 
+  const matchedDbCategory = categoryLookup?.find((cat) => doesProductBelongToCategory(row, cat));
   const normalizedCategory = normalizeProductCategory(row.category);
 
   return {
@@ -303,7 +818,8 @@ function rowToProduct(row: any): ExportCommodity {
     indonesianName: row.indonesian_name || row.name,
     slug: row.slug,
     sku: row.sku || undefined,
-    category: normalizedCategory.name,
+    category: matchedDbCategory ? matchedDbCategory.name : normalizedCategory.name,
+    categoryId: matchedDbCategory ? matchedDbCategory.id : (row.category_id || normalizedCategory.id),
     hsCode: row.hs_code || '',
     origin: row.origin || 'Indonesia',
     originEn: row.origin_en || undefined,
@@ -357,20 +873,51 @@ export async function getProducts(
     query = query.eq('status', options.status);
   }
 
-  const { data, error } = await query;
+  const [{ data, error }, allCategories] = await Promise.all([
+    query,
+    getProductCategories(supabase, { includeInactive: true }).catch(() => [] as ProductCategory[])
+  ]);
   if (error) {
     throw new Error(`Gagal memuat data produk dari Supabase: ${error.message}`);
   }
 
-  let items = (data || []).map(rowToProduct);
+  let items = (data || []).map((row: any) => rowToProduct(row, allCategories));
+
+  if (!options.includeDrafts && allCategories.length > 0) {
+    const inactiveCategoryIds = new Set(
+      allCategories.filter((c) => !c.isActive).map((c) => c.id)
+    );
+    if (inactiveCategoryIds.size > 0) {
+      items = items.filter((item) => !item.categoryId || !inactiveCategoryIds.has(item.categoryId));
+    }
+  }
 
   if (options.category && options.category !== 'all') {
-    const targetCategory = normalizeProductCategory(options.category).name.toLowerCase();
-    items = items.filter(
-      (item) =>
-        item.category.toLowerCase() === targetCategory ||
-        slugify(item.category) === slugify(options.category!)
+    const rawTarget = options.category.trim().toLowerCase();
+    const matchedCat = allCategories.find(
+      (c) =>
+        c.id.toLowerCase() === rawTarget ||
+        c.slug.toLowerCase() === rawTarget ||
+        c.name.toLowerCase() === rawTarget ||
+        (c.nameEn && c.nameEn.toLowerCase() === rawTarget) ||
+        slugify(c.name) === slugify(rawTarget)
     );
+
+    if (matchedCat) {
+      items = items.filter(
+        (item) =>
+          item.categoryId === matchedCat.id ||
+          item.category.toLowerCase() === matchedCat.name.toLowerCase() ||
+          slugify(item.category) === matchedCat.slug
+      );
+    } else {
+      const targetCategory = normalizeProductCategory(options.category).name.toLowerCase();
+      items = items.filter(
+        (item) =>
+          item.category.toLowerCase() === targetCategory ||
+          slugify(item.category) === slugify(options.category!)
+      );
+    }
   }
 
   if (options.search && options.search.trim()) {
@@ -397,18 +944,21 @@ export async function getProductByIdOrSlug(
   supabase: SupabaseClient,
   idOrSlug: string
 ): Promise<ExportCommodity | null> {
-  const { data, error } = await supabase
-    .from('products')
-    .select('*')
-    .or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`)
-    .limit(1)
-    .maybeSingle();
+  const [{ data, error }, allCategories] = await Promise.all([
+    supabase
+      .from('products')
+      .select('*')
+      .or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`)
+      .limit(1)
+      .maybeSingle(),
+    getProductCategories(supabase, { includeInactive: true }).catch(() => [] as ProductCategory[])
+  ]);
 
   if (error) {
     throw new Error(`Gagal memuat detail produk dari Supabase: ${error.message}`);
   }
 
-  return data ? rowToProduct(data) : null;
+  return data ? rowToProduct(data, allCategories) : null;
 }
 
 export async function createProduct(
@@ -416,7 +966,7 @@ export async function createProduct(
   product: ExportCommodity & { storagePath?: string }
 ): Promise<ExportCommodity> {
   const now = new Date().toISOString();
-  const cat = normalizeProductCategory(product.category);
+  const cat = await resolveProductCategoryFromDb(supabase, product.category, product.categoryId);
   const spec = product.specification || product.specifications || {};
   const status = product.status || (product.isPublished === false ? 'draft' : 'published');
   const isPublished = status === 'published';
@@ -492,7 +1042,10 @@ export async function updateProduct(
     ...(updates.specifications || {})
   };
 
-  const nextCategory = updates.category !== undefined ? normalizeProductCategory(updates.category) : normalizeProductCategory(existing.category);
+  const nextCategory =
+    updates.category !== undefined || updates.categoryId !== undefined
+      ? await resolveProductCategoryFromDb(supabase, updates.category, updates.categoryId)
+      : await resolveProductCategoryFromDb(supabase, existing.category, existing.categoryId);
   const nextStatus =
     updates.status !== undefined
       ? updates.status

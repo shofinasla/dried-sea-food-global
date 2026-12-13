@@ -21,6 +21,7 @@ interface AdminDashboardTabProps {
   blogPosts: BlogPost[];
   inquiries: any[];
   galleryCount?: number;
+  categoriesCount?: number;
   onNavigateTab: (tab: string) => void;
   onAddNewProduct: () => void;
   onAddNewArticle: () => void;
@@ -32,6 +33,7 @@ export default function AdminDashboardTab({
   blogPosts,
   inquiries,
   galleryCount = 0,
+  categoriesCount = 0,
   onNavigateTab,
   onAddNewProduct,
   onAddNewArticle
@@ -108,7 +110,7 @@ export default function AdminDashboardTab({
           </div>
           <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
             <span>{publishedProductsCount} Aktif Publik</span>
-            <span className="text-teal-400 font-medium">Katalog B2B</span>
+            <span className="text-teal-400 font-medium">{stats?.totalCategories ?? categoriesCount} Kategori</span>
           </div>
         </div>
 

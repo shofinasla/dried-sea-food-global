@@ -18,46 +18,24 @@ import {
   Tag,
   ShieldCheck
 } from 'lucide-react';
-import { ExportCommodity } from '../../types';
+import { ExportCommodity, ProductCategory } from '../../types';
 import { adminFetch } from '../../utils/adminAuth';
 
 interface AdminProductsTabProps {
   commodities: ExportCommodity[];
+  categories: ProductCategory[];
+  onNavigateCategories?: () => void;
   onRefresh: () => void;
 }
 
-const CANONICAL_CATEGORIES = [
-  { id: 'all', label: 'Semua Kategori' },
-  { id: 'Ikan Teri & Bilis Kering', label: 'Ikan Teri & Bilis Kering' },
-  { id: 'Ikan Asin Olahan Tradisional', label: 'Ikan Asin Olahan Tradisional' },
-  { id: 'Cumi & Sotong Kering', label: 'Cumi & Sotong Kering' },
-  { id: 'Gelembung Ikan / Fish Maw', label: 'Gelembung Ikan / Fish Maw' },
-  { id: 'Teripang & Hasil Laut Eksklusif', label: 'Teripang & Hasil Laut Eksklusif' },
-  { id: 'Hasil Laut & Pangan', label: 'Hasil Laut & Pangan' }
-];
+const DEFAULT_PRODUCT_IMAGE = '/images/products/exp-teri-nasi-1.png';
 
-const LEGACY_CATEGORY_MAP: Record<string, string> = {
-  'ikan-teri-bilis-kering': 'Ikan Teri & Bilis Kering',
-  'teri-nasi': 'Ikan Teri & Bilis Kering',
-  'ikan-asin-olahan-tradisional': 'Ikan Asin Olahan Tradisional',
-  'ikan-asin': 'Ikan Asin Olahan Tradisional',
-  'cumi-sotong-kering': 'Cumi & Sotong Kering',
-  'cumi-kering': 'Cumi & Sotong Kering',
-  'gelembung-ikan-fish-maw': 'Gelembung Ikan / Fish Maw',
-  'fish-maw': 'Gelembung Ikan / Fish Maw',
-  'teripang-hasil-laut-eksklusif': 'Teripang & Hasil Laut Eksklusif',
-  'olahan-laut': 'Teripang & Hasil Laut Eksklusif',
-  'hasil-laut-pangan': 'Hasil Laut & Pangan'
-};
-
-function normalizeCategoryName(cat?: string | null): string {
-  const val = String(cat || '').trim();
-  if (!val) return 'Ikan Asin Olahan Tradisional';
-  const mapped = LEGACY_CATEGORY_MAP[val.toLowerCase()];
-  return mapped || val;
-}
-
-export default function AdminProductsTab({ commodities, onRefresh }: AdminProductsTabProps) {
+export default function AdminProductsTab({
+  commodities,
+  categories,
+  onNavigateCategories,
+  onRefresh
+}: AdminProductsTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,10 +47,15 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const sortedCategories = [...categories].sort(
+    (a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || a.name.localeCompare(b.name)
+  );
+  const defaultCategoryId = sortedCategories.find((c) => c.isActive !== false)?.id || sortedCategories[0]?.id || '';
+
   // Form states
   const [formName, setFormName] = useState('');
   const [formLatinName, setFormLatinName] = useState('');
-  const [formCategory, setFormCategory] = useState('Ikan Asin Olahan Tradisional');
+  const [formCategoryId, setFormCategoryId] = useState(defaultCategoryId);
   const [formSku, setFormSku] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formPriceUSD, setFormPriceUSD] = useState<number>(12);
@@ -92,7 +75,13 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
   const [formCertificates, setFormCertificates] = useState<string[]>(['HACCP Grade A', 'Health Certificate KKP RI', 'Certificate of Origin (COO)']);
   const [formIsPublished, setFormIsPublished] = useState(true);
 
-  const categoriesList = CANONICAL_CATEGORIES;
+  const categoriesList = [
+    { id: 'all', label: 'Semua Kategori' },
+    ...sortedCategories.map((cat) => ({
+      id: cat.id,
+      label: cat.isActive === false ? `${cat.name} (Nonaktif)` : cat.name
+    }))
+  ];
 
   const availableCerts = [
     'HACCP Grade A',
@@ -104,9 +93,30 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     'FDA Export Compliant'
   ];
 
+  const resolveItemCategoryId = (item: ExportCommodity): string => {
+    if (item.categoryId) {
+      const byId = sortedCategories.find((c) => c.id === item.categoryId);
+      if (byId) return byId.id;
+    }
+    const lowerCat = String(item.category || '').trim().toLowerCase();
+    const matched = sortedCategories.find(
+      (c) =>
+        c.id.toLowerCase() === lowerCat ||
+        c.name.toLowerCase() === lowerCat ||
+        (c.nameEn && c.nameEn.toLowerCase() === lowerCat) ||
+        c.slug.toLowerCase() === lowerCat
+    );
+    return matched?.id || item.categoryId || defaultCategoryId;
+  };
+
   const filteredItems = commodities.filter(item => {
-    const normalizedItemCategory = normalizeCategoryName(item.category);
-    const matchesCat = selectedCategory === 'all' || normalizedItemCategory === selectedCategory || item.category === selectedCategory;
+    const selectedCatObj = sortedCategories.find((c) => c.id === selectedCategory);
+    const matchesCat =
+      selectedCategory === 'all' ||
+      item.categoryId === selectedCategory ||
+      (selectedCatObj &&
+        (item.category.trim().toLowerCase() === selectedCatObj.name.trim().toLowerCase() ||
+          item.category.trim().toLowerCase() === selectedCatObj.slug.trim().toLowerCase()));
     const matchesSearch = searchQuery === '' ||
       Boolean(item.name && item.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
       Boolean(item.indonesianName && item.indonesianName.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -120,13 +130,13 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setEditingItem(null);
     setFormName('');
     setFormLatinName('');
-    setFormCategory('Ikan Asin Olahan Tradisional');
+    setFormCategoryId(defaultCategoryId);
     setFormSku(`DSG-PRD-${Math.floor(100 + Math.random() * 900)}`);
     setFormDescription('');
     setFormPriceUSD(12);
     setFormPriceIDR(185000);
     setFormMoq(50);
-    setFormImage('https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80');
+    setFormImage(DEFAULT_PRODUCT_IMAGE);
     setFormStoragePath('');
     setFormGalleryImages([]);
     setNewGalleryUrl('');
@@ -146,7 +156,7 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setEditingItem(item);
     setFormName(item.name || '');
     setFormLatinName(item.latinName || item.indonesianName || '');
-    setFormCategory(normalizeCategoryName(item.category));
+    setFormCategoryId(resolveItemCategoryId(item));
     setFormSku(item.sku || `DSG-${item.id.toUpperCase()}`);
     setFormDescription(item.description || '');
     setFormPriceUSD(item.priceUSDPerKg ?? item.price ?? 12);
@@ -312,19 +322,26 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
     setSaving(true);
 
     const packagingLabel = formPackaging.split(',').map(s => s.trim()).filter(Boolean).join(', ') || 'Master Carton 10kg';
+    const selectedCatObj = sortedCategories.find((c) => c.id === formCategoryId);
+    if (!selectedCatObj) {
+      setErrorMsg('Pilih kategori produk terlebih dahulu atau tambahkan di menu Kategori Produk.');
+      setSaving(false);
+      return;
+    }
 
     const payload = {
       name: formName.trim(),
       latinName: formLatinName.trim() || formName.trim(),
       indonesianName: formLatinName.trim() || formName.trim(),
-      category: formCategory,
+      category: selectedCatObj.name,
+      categoryId: selectedCatObj.id,
       sku: formSku.trim(),
       description: formDescription.trim(),
       priceUSDPerKg: Number(formPriceUSD) || 10,
       priceIDRPerKg: Number(formPriceIDR) || 160000,
       moqKg: Number(formMoq) || 25,
-      imageUrl: formImage.trim() || 'https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80',
-      image: formImage.trim() || 'https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=800&q=80',
+      imageUrl: formImage.trim() || DEFAULT_PRODUCT_IMAGE,
+      image: formImage.trim() || DEFAULT_PRODUCT_IMAGE,
       storagePath: formStoragePath.trim() || undefined,
       galleryImages: Array.from(
         new Set(
@@ -670,17 +687,32 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
               {/* Row 2: Category & SKU */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Kategori Komoditas
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Kategori Komoditas (Supabase) *
+                    </label>
+                    {onNavigateCategories && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsModalOpen(false);
+                          onNavigateCategories();
+                        }}
+                        className="text-[11px] font-semibold text-teal-400 hover:text-teal-300 cursor-pointer"
+                      >
+                        Kelola Kategori &rarr;
+                      </button>
+                    )}
+                  </div>
                   <select
-                    value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value)}
+                    value={formCategoryId}
+                    onChange={(e) => setFormCategoryId(e.target.value)}
+                    required
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-teal-500 cursor-pointer"
                   >
-                    {CANONICAL_CATEGORIES.filter((c) => c.id !== 'all').map((cat) => (
+                    {sortedCategories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
-                        {cat.label}
+                        {cat.name}{cat.isActive === false ? ' (Nonaktif)' : ''}
                       </option>
                     ))}
                   </select>
@@ -843,7 +875,7 @@ export default function AdminProductsTab({ commodities, onRefresh }: AdminProduc
                     type="text"
                     value={formImage}
                     onChange={(e) => setFormImage(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="/images/products/exp-teri-nasi-1.png"
                     className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-teal-500 font-mono"
                   />
                   <label className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 text-xs font-semibold cursor-pointer flex items-center gap-1.5 shrink-0 transition-colors">

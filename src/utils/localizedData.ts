@@ -5,10 +5,42 @@ import {
   GalleryItem,
   ServiceItem,
   BlogPost,
+  ProductCategory,
   StrategicPartner
 } from '../types';
 import { formatLocalizedDate } from '../i18n/config';
 import { SupportedLanguage } from '../i18n/translations';
+import { getCategoryLabel } from '../i18n/categoryLabels';
+
+export function getLocalizedProductCategory(cat: ProductCategory, lang: string): ProductCategory {
+  const safeLang = (lang || 'en') as SupportedLanguage;
+  const fallbackMapped = getCategoryLabel('product', cat.name, safeLang);
+  const hasExplicitMapped =
+    fallbackMapped && fallbackMapped.trim().toLowerCase() !== cat.name.trim().toLowerCase();
+
+  let localizedName = cat.name;
+  let localizedDescription = cat.description || '';
+
+  if (safeLang === 'id') {
+    localizedName = cat.name;
+    localizedDescription = cat.description || cat.descriptionEn || '';
+  } else if (safeLang === 'ar') {
+    localizedName = cat.nameAr || (hasExplicitMapped ? fallbackMapped : '') || cat.nameEn || cat.name;
+    localizedDescription = cat.descriptionAr || cat.descriptionEn || cat.description || '';
+  } else if (safeLang === 'en') {
+    localizedName = cat.nameEn || (hasExplicitMapped ? fallbackMapped : '') || cat.name;
+    localizedDescription = cat.descriptionEn || cat.description || '';
+  } else {
+    localizedName = (hasExplicitMapped ? fallbackMapped : '') || cat.nameEn || cat.name;
+    localizedDescription = cat.descriptionEn || cat.description || '';
+  }
+
+  return {
+    ...cat,
+    name: localizedName,
+    description: localizedDescription
+  };
+}
 
 export function getLocalizedCommodity(c: ExportCommodity, lang: string): ExportCommodity {
   const isId = lang === 'id';

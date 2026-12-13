@@ -31,12 +31,12 @@ import InsightsPage from './components/pages/InsightsPage';
 import ArticleDetailPage from './components/pages/ArticleDetailPage';
 import RequestQuotePage from './components/pages/RequestQuotePage';
 
-import { BlogPost, BlogComment, GalleryItem, SEOSettings, ExportCommodity } from './types';
+import { BlogPost, BlogComment, GalleryItem, SEOSettings, ExportCommodity, ProductCategory } from './types';
 import { initGoogleAnalytics, initGoogleTagManager, pingVisitorPresence, trackMetaPageView } from './utils/analytics';
 import { adminFetch, clearAdminAccessToken, setAdminAccessToken } from './utils/adminAuth';
 import { useTranslation } from './i18n/LanguageContext';
 import { buildLocalizedPath, parseLocalePath } from './i18n/config';
-import { getLocalizedArticle, getLocalizedCommodity } from './utils/localizedData';
+import { getLocalizedArticle, getLocalizedCommodity, getLocalizedProductCategory } from './utils/localizedData';
 
 function upsertMetaTag(attribute: 'name' | 'property', key: string, content?: string) {
   if (typeof document === 'undefined' || !content) return;
@@ -55,6 +55,7 @@ export default function App() {
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [products, setProducts] = useState<ExportCommodity[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [seoSettings, setSeoSettings] = useState<SEOSettings | null>(null);
   const [publicDataLoading, setPublicDataLoading] = useState<boolean>(true);
   const [publicDataError, setPublicDataError] = useState<string | null>(null);
@@ -133,7 +134,8 @@ export default function App() {
   // Exact or prefix checks for pages
   const isHome = subPath === '/' || subPath === '/index.html';
   const isProducts = subPath === '/products';
-  const isProductDetail = subPath.startsWith('/products/');
+  const isProductCategory = subPath.startsWith('/products/category/');
+  const isProductDetail = subPath.startsWith('/products/') && !isProductCategory;
   const isExport = subPath === '/export' || subPath === '/export-process';
   const isQuality = subPath === '/quality';
   const isFacility = subPath === '/facility';
@@ -149,6 +151,7 @@ export default function App() {
   const isKnownRoute =
     isHome ||
     isProducts ||
+    isProductCategory ||
     isProductDetail ||
     isExport ||
     isQuality ||
@@ -196,6 +199,22 @@ export default function App() {
     };
   }, [isAdminRoute, adminUser]);
 
+  const activeCategories = categories
+    .filter((cat) => cat.isActive !== false)
+    .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || a.name.localeCompare(b.name));
+
+  // Resolve targeted product category for /products/category/:slug
+  let selectedCategoryObj: ProductCategory | undefined;
+  let activeCategorySlug: string | undefined;
+  if (isProductCategory) {
+    activeCategorySlug = decodeURIComponent(subPath.replace('/products/category/', '').replace(/\/+$/, '').trim()).toLowerCase();
+    selectedCategoryObj = activeCategories.find(
+      (cat) =>
+        cat.slug.toLowerCase() === activeCategorySlug ||
+        cat.id.toLowerCase() === activeCategorySlug
+    );
+  }
+
   // Find targeted product for ProductDetailPage (strict match)
   let selectedProduct: ExportCommodity | undefined;
   if (isProductDetail) {
@@ -218,6 +237,7 @@ export default function App() {
 
   const is404 =
     !isKnownRoute ||
+    (!publicDataLoading && isProductCategory && !selectedCategoryObj) ||
     (!publicDataLoading && isProductDetail && !selectedProduct) ||
     (!publicDataLoading && isArticleDetail && !selectedArticle);
 
@@ -236,15 +256,23 @@ export default function App() {
     };
 
     Promise.all([
+      fetchJson('/api/categories'),
       fetchJson('/api/products'),
       fetchJson('/api/blog'),
       fetchJson('/api/gallery'),
       fetchJson('/api/seo')
     ])
-      .then(([prodRes, blogRes, galRes, seoRes]) => {
+      .then(([catRes, prodRes, blogRes, galRes, seoRes]) => {
         if (!isMounted) return;
 
         const errors: string[] = [];
+
+        if (catRes.ok && catRes.data && Array.isArray(catRes.data.categories)) {
+          setCategories(catRes.data.categories);
+        } else {
+          setCategories([]);
+          errors.push(catRes.data?.error || `Categories API HTTP ${catRes.status}`);
+        }
 
         if (prodRes.ok && prodRes.data && Array.isArray(prodRes.data.products)) {
           setProducts(prodRes.data.products);
@@ -277,6 +305,7 @@ export default function App() {
       })
       .catch((err: any) => {
         if (!isMounted) return;
+        setCategories([]);
         setProducts([]);
         setBlogPosts([]);
         setGalleryItems([]);
@@ -314,6 +343,17 @@ export default function App() {
     if (is404) {
       activeTitle = ui.seo.notFoundTitle;
       activeDescription = ui.notFound.description;
+    } else if (isProductCategory && selectedCategoryObj) {
+      const locCat = getLocalizedProductCategory(selectedCategoryObj, currentLang);
+      activeTitle =
+        currentLang === 'en' && selectedCategoryObj.seoTitle
+          ? selectedCategoryObj.seoTitle
+          : `${locCat.name} | Dried Seafood Global`;
+      activeDescription =
+        currentLang === 'en' && selectedCategoryObj.seoDescription
+          ? selectedCategoryObj.seoDescription
+          : locCat.description || ui.seo.productsDesc;
+      activeImage = selectedCategoryObj.imageUrl || activeImage;
     } else if (isProductDetail && selectedProduct) {
       const locProd = getLocalizedCommodity(selectedProduct, currentLang);
       activeTitle =
@@ -408,8 +448,10 @@ export default function App() {
     seoSettings,
     currentPath,
     selectedProduct,
+    selectedCategoryObj,
     selectedArticle,
     isProducts,
+    isProductCategory,
     isProductDetail,
     isExport,
     isQuality,
@@ -554,11 +596,12 @@ export default function App() {
     );
   }
 
-  // Detail Loading Screen while resolving Product/Article slug directly from Supabase
-  if (publicDataLoading && (isProductDetail || isArticleDetail)) {
+  // Detail Loading Screen while resolving Product/Category/Article slug directly from Supabase
+  if (publicDataLoading && (isProductDetail || isProductCategory || isArticleDetail)) {
     return (
       <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-800 font-sans">
         <Navbar
+          categories={activeCategories}
           onOpenSSLModal={() => setIsSSLModalOpen(true)}
           onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
           onScrollTo={handleScrollTo}
@@ -572,6 +615,7 @@ export default function App() {
           <div className="text-xs font-medium text-slate-500">{ui.common.loadingSupabase}</div>
         </div>
         <Footer
+          categories={activeCategories}
           onScrollTo={handleScrollTo}
           onNavigate={navigateTo}
           onOpenCompany={() => navigateTo('/about')}
@@ -588,6 +632,7 @@ export default function App() {
     return (
       <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-800 font-sans selection:bg-[#009bb3] selection:text-white">
         <Navbar
+          categories={activeCategories}
           onOpenSSLModal={() => setIsSSLModalOpen(true)}
           onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
           onScrollTo={handleScrollTo}
@@ -608,6 +653,7 @@ export default function App() {
           onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
         />
         <Footer
+          categories={activeCategories}
           onScrollTo={handleScrollTo}
           onNavigate={navigateTo}
           onOpenCompany={() => navigateTo('/about')}
@@ -624,6 +670,7 @@ export default function App() {
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-800 font-sans selection:bg-[#009bb3] selection:text-white">
       {/* Top Fixed Header Navbar */}
       <Navbar
+        categories={activeCategories}
         onOpenSSLModal={() => setIsSSLModalOpen(true)}
         onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
         onScrollTo={handleScrollTo}
@@ -654,6 +701,7 @@ export default function App() {
             />
             <ExportCommodities
               products={products}
+              categories={activeCategories}
               onSelectCommodityForQuote={handleSelectCommodityForQuote}
               onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
               onOpenCatalogModal={() => setIsCatalogModalOpen(true)}
@@ -680,9 +728,14 @@ export default function App() {
           </>
         )}
 
-        {isProducts && (
+        {(isProducts || (isProductCategory && selectedCategoryObj)) && (
           <ProductsPage
             products={products}
+            categories={activeCategories}
+            activeCategorySlug={selectedCategoryObj?.slug}
+            onSelectCategorySlug={(slug) =>
+              navigateTo(slug ? `/products/category/${encodeURIComponent(slug)}` : '/products')
+            }
             onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
             onRequestQuote={handleSelectCommodityForQuote}
             onRequestSample={(p) => {
@@ -699,6 +752,10 @@ export default function App() {
           <ProductDetailPage
             product={selectedProduct}
             allProducts={products}
+            categories={activeCategories}
+            onSelectCategorySlug={(slug) =>
+              navigateTo(`/products/category/${encodeURIComponent(slug)}`)
+            }
             onSelectProduct={(p) => navigateTo(`${currentLangPrefix}/products/${p.slug || p.id}`)}
             onRequestQuote={handleSelectCommodityForQuote}
             onRequestSample={(prodName) => {
@@ -801,6 +858,7 @@ export default function App() {
 
       {/* Global Footer */}
       <Footer
+        categories={activeCategories}
         onScrollTo={handleScrollTo}
         onNavigate={navigateTo}
         onOpenCompany={() => navigateTo('/about')}

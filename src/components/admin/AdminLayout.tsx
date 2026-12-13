@@ -16,13 +16,15 @@ import {
   RefreshCw,
   Sparkles,
   ChevronRight,
-  AlertCircle
+  AlertCircle,
+  FolderTree
 } from 'lucide-react';
 import { COMPANY_PROFILE } from '../../data/initialData';
-import { ExportCommodity, BlogPost, ExportInquiry, GalleryItem, SeoConfig, AdminStats } from '../../types';
+import { ExportCommodity, BlogPost, ExportInquiry, GalleryItem, SeoConfig, AdminStats, ProductCategory } from '../../types';
 import { adminFetch, clearAdminAccessToken } from '../../utils/adminAuth';
 
 import AdminDashboardTab from './AdminDashboardTab';
+import AdminCategoriesTab from './AdminCategoriesTab';
 import AdminProductsTab from './AdminProductsTab';
 import AdminArticlesTab from './AdminArticlesTab';
 import AdminInquiriesTab from './AdminInquiriesTab';
@@ -41,6 +43,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
   
   // Data states
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [commodities, setCommodities] = useState<ExportCommodity[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [inquiries, setInquiries] = useState<ExportInquiry[]>([]);
@@ -91,6 +94,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
 
       const [
         statsRes,
+        catRes,
         prodRes,
         artRes,
         inqRes,
@@ -98,6 +102,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
         seoRes
       ] = await Promise.all([
         fetchEndpoint('/api/admin/stats'),
+        fetchEndpoint('/api/admin/categories'),
         fetchEndpoint('/api/admin/products'),
         fetchEndpoint('/api/admin/articles'),
         fetchEndpoint('/api/admin/inquiries'),
@@ -105,7 +110,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
         fetchEndpoint('/api/admin/seo')
       ]);
 
-      const firstError = [statsRes, prodRes, artRes, inqRes, galRes, seoRes].find((r) => !r.ok);
+      const firstError = [statsRes, catRes, prodRes, artRes, inqRes, galRes, seoRes].find((r) => !r.ok);
       if (firstError) {
         if (firstError.status === 401) {
           clearAdminAccessToken();
@@ -116,6 +121,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
       }
 
       if (statsRes.ok && statsRes.data?.stats) setStats(statsRes.data.stats);
+      if (catRes.ok && Array.isArray(catRes.data?.categories)) setCategories(catRes.data.categories);
       if (prodRes.ok && Array.isArray(prodRes.data?.products)) setCommodities(prodRes.data.products);
       if (artRes.ok && Array.isArray(artRes.data?.articles)) setBlogPosts(artRes.data.articles);
       if (inqRes.ok && Array.isArray(inqRes.data?.inquiries)) setInquiries(inqRes.data.inquiries);
@@ -137,6 +143,7 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard, badge: null },
+    { id: 'categories', label: 'Kategori Produk', icon: FolderTree, badge: categories.length },
     { id: 'products', label: 'Komoditas Ekspor', icon: Package, badge: commodities.length },
     { id: 'articles', label: 'Artikel & Wawasan', icon: BookOpen, badge: blogPosts.length },
     { id: 'inquiries', label: 'Permintaan RFQ', icon: Mail, badge: inquiries.filter(i => i.status === 'new' || !i.status).length || null },
@@ -371,15 +378,25 @@ export default function AdminLayout({ currentUser, onLogout }: AdminLayoutProps)
                   blogPosts={blogPosts}
                   inquiries={inquiries}
                   galleryCount={galleryItems.length}
+                  categoriesCount={categories.length}
                   onNavigateTab={(tab) => setActiveTab(tab)}
                   onAddNewProduct={() => setActiveTab('products')}
                   onAddNewArticle={() => setActiveTab('articles')}
                 />
               )}
 
+              {activeTab === 'categories' && (
+                <AdminCategoriesTab
+                  categories={categories}
+                  onRefresh={() => loadAllAdminData(true)}
+                />
+              )}
+
               {activeTab === 'products' && (
                 <AdminProductsTab
                   commodities={commodities}
+                  categories={categories}
+                  onNavigateCategories={() => setActiveTab('categories')}
                   onRefresh={() => loadAllAdminData(true)}
                 />
               )}

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Fish,
   Search,
@@ -8,13 +8,16 @@ import {
   Package,
   Globe2
 } from 'lucide-react';
-import { ExportCommodity } from '../../types';
+import { ExportCommodity, ProductCategory } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { getAllCategoryLabel, getCategoryLabel } from '../../i18n/categoryLabels';
-import { getLocalizedCommodity } from '../../utils/localizedData';
+import { getLocalizedCommodity, getLocalizedProductCategory } from '../../utils/localizedData';
 
 interface ProductsPageProps {
   products: ExportCommodity[];
+  categories?: ProductCategory[];
+  activeCategorySlug?: string;
+  onSelectCategorySlug?: (slug: string | null) => void;
   onSelectProduct: (product: ExportCommodity) => void;
   onRequestQuote: (commodityName?: string) => void;
   onRequestSample?: (product: ExportCommodity) => void;
@@ -24,6 +27,9 @@ interface ProductsPageProps {
 
 export default function ProductsPage({
   products,
+  categories: supabaseCategories = [],
+  activeCategorySlug,
+  onSelectCategorySlug,
   onSelectProduct,
   onRequestQuote,
   onOpenCatalogModal,
@@ -31,21 +37,97 @@ export default function ProductsPage({
 }: ProductsPageProps) {
   const { currentLang, ui } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+
+  const sortedActiveCategories = useMemo(
+    () =>
+      [...supabaseCategories]
+        .filter((cat) => cat.isActive !== false)
+        .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || a.name.localeCompare(b.name)),
+    [supabaseCategories]
+  );
+
+  // Synchronize selected category with activeCategorySlug or ?category= URL query
+  useEffect(() => {
+    if (activeCategorySlug) {
+      const target = activeCategorySlug.trim().toLowerCase();
+      const matched = sortedActiveCategories.find(
+        (cat) => cat.slug.toLowerCase() === target || cat.id.toLowerCase() === target
+      );
+      if (matched) {
+        setSelectedCategoryId(matched.id);
+      }
+      return;
+    }
+
+    if (typeof window !== 'undefined') {
+      const catParam = new URLSearchParams(window.location.search).get('category');
+      if (catParam) {
+        const lowerParam = catParam.trim().toLowerCase();
+        const matched = sortedActiveCategories.find(
+          (cat) =>
+            cat.slug.toLowerCase() === lowerParam ||
+            cat.id.toLowerCase() === lowerParam ||
+            cat.name.toLowerCase() === lowerParam
+        );
+        if (matched) {
+          setSelectedCategoryId(matched.id);
+          return;
+        }
+      }
+    }
+
+    setSelectedCategoryId('all');
+  }, [activeCategorySlug, sortedActiveCategories]);
 
   const localizedProducts = useMemo(
     () => products.map((p) => getLocalizedCommodity(p, currentLang)),
     [products, currentLang]
   );
 
-  const categories = useMemo(() => {
-    const list = Array.from(new Set(localizedProducts.map((p) => p.category))).filter(Boolean);
-    return ['all', ...list];
-  }, [localizedProducts]);
+  const activeCategoryObj = useMemo(() => {
+    if (selectedCategoryId === 'all') return null;
+    const raw = sortedActiveCategories.find((cat) => cat.id === selectedCategoryId);
+    return raw ? getLocalizedProductCategory(raw, currentLang) : null;
+  }, [selectedCategoryId, sortedActiveCategories, currentLang]);
+
+  const getProductCategoryBadge = (product: ExportCommodity): string => {
+    const matched = sortedActiveCategories.find(
+      (cat) => cat.id === product.categoryId || cat.name.toLowerCase() === product.category.trim().toLowerCase()
+    );
+    if (matched) {
+      return getLocalizedProductCategory(matched, currentLang).name;
+    }
+    return getCategoryLabel('product', product.category, currentLang);
+  };
+
+  const handleCategoryTabClick = (cat: ProductCategory | null) => {
+    if (!cat) {
+      setSelectedCategoryId('all');
+      if (onSelectCategorySlug) {
+        onSelectCategorySlug(null);
+      }
+      return;
+    }
+    setSelectedCategoryId(cat.id);
+    if (onSelectCategorySlug) {
+      onSelectCategorySlug(cat.slug);
+    }
+  };
 
   const filteredProducts = useMemo(() => {
+    const rawActiveCat =
+      selectedCategoryId === 'all'
+        ? null
+        : sortedActiveCategories.find((c) => c.id === selectedCategoryId) || null;
+
     return localizedProducts.filter((product) => {
-      const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
+      const matchesCategory =
+        selectedCategoryId === 'all' ||
+        product.categoryId === selectedCategoryId ||
+        (rawActiveCat &&
+          (product.category.trim().toLowerCase() === rawActiveCat.name.trim().toLowerCase() ||
+            product.category.trim().toLowerCase() === rawActiveCat.slug.trim().toLowerCase()));
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -56,33 +138,57 @@ export default function ProductsPage({
         (product.description && product.description.toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
     });
-  }, [localizedProducts, selectedCategory, searchQuery]);
+  }, [localizedProducts, selectedCategoryId, sortedActiveCategories, searchQuery]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-14">
       {/* Top Breadcrumb & Title Section */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <nav className="flex items-center gap-2 text-xs text-slate-500 mb-4 font-medium" aria-label="Breadcrumb">
+          <nav className="flex items-center gap-2 text-xs text-slate-500 mb-4 font-medium flex-wrap" aria-label="Breadcrumb">
             <button type="button" onClick={onNavigateHome} className="hover:text-[#009bb3] transition-colors cursor-pointer">
               {ui.common.home}
             </button>
             <span>/</span>
-            <span className="text-slate-900 font-semibold">{ui.common.products}</span>
+            {activeCategoryObj ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleCategoryTabClick(null)}
+                  className="hover:text-[#009bb3] transition-colors cursor-pointer"
+                >
+                  {ui.common.products}
+                </button>
+                <span>/</span>
+                <span className="text-slate-900 font-semibold">{activeCategoryObj.name}</span>
+              </>
+            ) : (
+              <span className="text-slate-900 font-semibold">{ui.common.products}</span>
+            )}
           </nav>
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-3">
-                <Fish className="w-3.5 h-3.5" />
-                <span>{ui.productsPage.badge}</span>
+            <div className="max-w-3xl flex flex-col sm:flex-row sm:items-center gap-5">
+              {activeCategoryObj?.imageUrl && (
+                <img
+                  src={activeCategoryObj.imageUrl}
+                  alt={activeCategoryObj.name}
+                  referrerPolicy="no-referrer"
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
+                />
+              )}
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#009bb3] text-xs font-bold uppercase tracking-wider mb-3">
+                  <Fish className="w-3.5 h-3.5" />
+                  <span>{activeCategoryObj ? ui.common.products : ui.productsPage.badge}</span>
+                </div>
+                <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-serif-display">
+                  {activeCategoryObj ? activeCategoryObj.name : ui.productsPage.title}
+                </h1>
+                <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                  {activeCategoryObj?.description || ui.productsPage.subtitle}
+                </p>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-serif-display">
-                {ui.productsPage.title}
-              </h1>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                {ui.productsPage.subtitle}
-              </p>
             </div>
 
             {/* Catalog Download & RFQ Top Action */}
@@ -108,22 +214,38 @@ export default function ProductsPage({
 
           {/* Quick Filter Bar */}
           <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            {/* Category Pills */}
+            {/* Category Pills from Supabase */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    selectedCategory === cat
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {cat === 'all' ? getAllCategoryLabel('product', currentLang) : getCategoryLabel('product', cat, currentLang)}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => handleCategoryTabClick(null)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  selectedCategoryId === 'all'
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {getAllCategoryLabel('product', currentLang)}
+              </button>
+
+              {sortedActiveCategories.map((cat) => {
+                const locCat = getLocalizedProductCategory(cat, currentLang);
+                const isSelected = selectedCategoryId === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleCategoryTabClick(cat)}
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {locCat.name}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Search Input */}
@@ -163,7 +285,7 @@ export default function ProductsPage({
             <button
               type="button"
               onClick={() => {
-                setSelectedCategory('all');
+                handleCategoryTabClick(null);
                 setSearchQuery('');
               }}
               className="mt-4 px-4 py-2 text-xs font-semibold text-[#009bb3] bg-cyan-50 hover:bg-cyan-100 rounded-lg transition cursor-pointer"
@@ -193,7 +315,7 @@ export default function ProductsPage({
                         loading="lazy"
                       />
                       <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-slate-900/80 backdrop-blur-sm text-white px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[8px] sm:text-[10px] font-bold uppercase tracking-wider truncate max-w-[70%]">
-                        {getCategoryLabel('product', product.category, currentLang)}
+                        {getProductCategoryBadge(product)}
                       </div>
                       {product.hsCode && (
                         <div className="absolute top-2 right-2 sm:top-3 sm:right-3 bg-white/90 backdrop-blur-sm text-slate-700 px-1.5 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-mono font-semibold tabular-nums">

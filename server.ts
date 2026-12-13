@@ -5,7 +5,7 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { handleApiRequest } from './worker/router';
 import { getSupabaseConfigStatus, getSupabaseServiceClient } from './worker/supabase';
-import { getArticles, getProducts } from './worker/supabase-data';
+import { getArticles, getProductCategories, getProducts } from './worker/supabase-data';
 import { buildRobotsTxt, buildSitemapXml } from './worker/sitemap';
 
 const app = express();
@@ -113,20 +113,22 @@ app.get('/sitemap.xml', async (_req: ExpressRequest, res: ExpressResponse) => {
 
   let products: Awaited<ReturnType<typeof getProducts>> = [];
   let articles: Awaited<ReturnType<typeof getArticles>> = [];
+  let categories: Awaited<ReturnType<typeof getProductCategories>> = [];
   try {
     const status = await getSupabaseConfigStatus(process.env);
     if (status.configured) {
       const supabase = await getSupabaseServiceClient(process.env);
-      [products, articles] = await Promise.all([
+      [products, articles, categories] = await Promise.all([
         getProducts(supabase, { includeDrafts: false }),
-        getArticles(supabase, { includeDrafts: false })
+        getArticles(supabase, { includeDrafts: false }),
+        getProductCategories(supabase, { includeInactive: false })
       ]);
     }
   } catch (err) {
     console.warn('Sitemap dynamic enrichment skipped:', err);
   }
 
-  res.send(buildSitemapXml(products, articles));
+  res.send(buildSitemapXml(products, articles, categories));
 });
 
 // ----------------------------------------------------

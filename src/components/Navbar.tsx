@@ -12,8 +12,11 @@ import {
 import { COMPANY_PROFILE } from '../data/initialData';
 import { useTranslation } from '../i18n/LanguageContext';
 import { SupportedLanguage } from '../i18n/translations';
+import { ProductCategory } from '../types';
+import { getLocalizedProductCategory } from '../utils/localizedData';
 
 interface NavbarProps {
+  categories?: ProductCategory[];
   onOpenAdmin?: () => void;
   onOpenSSLModal: () => void;
   onOpenCatalogModal?: () => void;
@@ -25,6 +28,7 @@ interface NavbarProps {
 }
 
 export default function Navbar({
+  categories = [],
   onScrollTo,
   onNavigate
 }: NavbarProps) {
@@ -105,7 +109,23 @@ export default function Navbar({
     setMobileMenuOpen(false);
   };
 
-  const productSubmenu = ui.navbar.productSubmenu;
+  const activeCategories = categories
+    .filter((cat) => cat.isActive !== false)
+    .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || a.name.localeCompare(b.name))
+    .map((cat) => getLocalizedProductCategory(cat, currentLang));
+
+  const productSubmenu = [
+    {
+      label: ui.common.viewAllCatalog,
+      path: '/products',
+      desc: ui.productsPage.badge
+    },
+    ...activeCategories.map((cat) => ({
+      label: cat.name,
+      path: `/products/category/${encodeURIComponent(cat.slug)}`,
+      desc: cat.description || ui.navbar.exportCommodities
+    }))
+  ];
 
   const navLinks = [
     { label: ui.common.home, path: '/' },
@@ -264,7 +284,7 @@ export default function Navbar({
                   </div>
                   {productSubmenu.map((sub, i) => (
                     <button
-                      key={i}
+                      key={`${sub.path}-${i}`}
                       type="button"
                       onClick={() => handleLinkClick(sub.path)}
                       className="w-full text-left p-2.5 rounded-xl hover:bg-cyan-50/70 transition-all flex items-start gap-2.5 group cursor-pointer"
@@ -272,9 +292,9 @@ export default function Navbar({
                       <div className="w-7 h-7 rounded-lg bg-cyan-100/60 text-[#009bb3] flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#009bb3] group-hover:text-white transition">
                         <Fish className="w-3.5 h-3.5" />
                       </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900 group-hover:text-[#009bb3] transition-colors">{sub.label}</div>
-                        <p className="text-[11px] text-slate-500 leading-tight mt-0.5">{sub.desc}</p>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 group-hover:text-[#009bb3] transition-colors truncate">{sub.label}</div>
+                        <p className="text-[11px] text-slate-500 leading-tight mt-0.5 line-clamp-1">{sub.desc}</p>
                       </div>
                     </button>
                   ))}
@@ -352,14 +372,14 @@ export default function Navbar({
               {ui.navbar.productsCatalog}
             </button>
             <div className="pl-4 space-y-1 border-l-2 border-cyan-100 ml-2">
-              {productSubmenu.slice(1, 5).map((sub, idx) => (
+              {activeCategories.map((cat) => (
                 <button
-                  key={idx}
+                  key={cat.id}
                   type="button"
-                  onClick={() => handleLinkClick(sub.path)}
+                  onClick={() => handleLinkClick(`/products/category/${encodeURIComponent(cat.slug)}`)}
                   className="w-full text-left text-xs py-1 text-slate-600 hover:text-[#009bb3]"
                 >
-                  • {sub.label}
+                  • {cat.name}
                 </button>
               ))}
             </div>

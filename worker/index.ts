@@ -1,7 +1,7 @@
 import type { Env } from './types';
 import { handleApiRequest } from './router';
 import { getSupabaseConfigStatus, getSupabaseServiceClient } from './supabase';
-import { getArticles, getProducts } from './supabase-data';
+import { getArticles, getProductCategories, getProducts } from './supabase-data';
 import { buildRobotsTxt, buildSitemapXml } from './sitemap';
 
 export default {
@@ -22,20 +22,22 @@ export default {
     if (url.pathname === '/sitemap.xml') {
       let products: Awaited<ReturnType<typeof getProducts>> = [];
       let articles: Awaited<ReturnType<typeof getArticles>> = [];
+      let categories: Awaited<ReturnType<typeof getProductCategories>> = [];
       try {
         const status = await getSupabaseConfigStatus(env);
         if (status.configured) {
           const supabase = await getSupabaseServiceClient(env);
-          [products, articles] = await Promise.all([
+          [products, articles, categories] = await Promise.all([
             getProducts(supabase, { includeDrafts: false }),
-            getArticles(supabase, { includeDrafts: false })
+            getArticles(supabase, { includeDrafts: false }),
+            getProductCategories(supabase, { includeInactive: false })
           ]);
         }
       } catch (err) {
         console.warn('Worker sitemap Supabase enrichment skipped:', err);
       }
 
-      return new Response(buildSitemapXml(products, articles), {
+      return new Response(buildSitemapXml(products, articles, categories), {
         status: 200,
         headers: {
           'Content-Type': 'application/xml; charset=utf-8',

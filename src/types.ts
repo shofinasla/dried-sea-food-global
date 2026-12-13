@@ -32,6 +32,8 @@ export interface AdminStats {
   publishedProducts?: number;
   draftProducts?: number;
   archivedProducts?: number;
+  totalCategories?: number;
+  activeCategories?: number;
   totalArticles: number;
   publishedArticles: number;
   draftArticles?: number;
@@ -40,6 +42,26 @@ export interface AdminStats {
   totalGallery: number;
   publishedGallery?: number;
   activeVisitors?: number;
+}
+
+export interface ProductCategory {
+  id: string;
+  slug: string;
+  name: string;
+  nameEn?: string;
+  nameAr?: string;
+  description?: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+  imageUrl?: string;
+  storagePath?: string;
+  sortOrder: number;
+  isActive: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  productCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type ExportInquiry = ContactInquiry;
@@ -299,14 +321,8 @@ export interface ExportCommodity {
   nameZh?: string;
   latinName?: string;
   indonesianName: string;
-  category: 
-    | 'Ikan Teri & Bilis Kering' 
-    | 'Ikan Asin Olahan Tradisional' 
-    | 'Cumi & Sotong Kering' 
-    | 'Gelembung Ikan / Fish Maw' 
-    | 'Teripang & Hasil Laut Eksklusif'
-    | 'Hasil Laut & Pangan'
-    | string;
+  category: string;
+  categoryId?: string;
   hsCode: string;
   origin: string;
   originEn?: string;
