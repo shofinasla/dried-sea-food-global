@@ -59,7 +59,7 @@ export const de: TranslationSchema = {
     badge: 'QUALITÄTSERBE & MODERNSTE HYGIENE',
     title: 'Jahrzehntelange Seefahrertradition trifft auf Globale Lebensmittelsicherheit',
     subtitle: 'Dried Seafood Global verbindet die artenreichen Fischgründe Indonesiens mit den strengsten internationalen Qualitätsstandards.',
-    description: 'PT Dried Seafood Global Indonesia verbindet über 30 Jahre handwerkliche Küstentradition mit modernster Solar-Dome-Trocknung, lebensmittelechter Vakuumverpackung und amtlichen BKIPM/HACCP-Quarantänezertifizierungen.',
+    description: 'Dried Seafood Global verbindet über 30 Jahre handwerkliche Küstentradition mit modernster Solar-Dome-Trocknung, lebensmittelechter Vakuumverpackung und amtlichen BKIPM/HACCP-Quarantänezertifizierungen.',
     tabs: {
       services: 'Leistungen & Kapazitäten',
       profile: 'Unternehmensprofil',

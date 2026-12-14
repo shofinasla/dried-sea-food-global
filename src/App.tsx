@@ -35,8 +35,21 @@ import { BlogPost, BlogComment, GalleryItem, SEOSettings, ExportCommodity, Produ
 import { initGoogleAnalytics, initGoogleTagManager, pingVisitorPresence, trackMetaPageView } from './utils/analytics';
 import { adminFetch, clearAdminAccessToken, setAdminAccessToken } from './utils/adminAuth';
 import { useTranslation } from './i18n/LanguageContext';
-import { buildLocalizedPath, parseLocalePath } from './i18n/config';
+import { buildCanonicalUrl, buildLocalizedPath, parseLocalePath } from './i18n/config';
+import { SITE_CONFIG, getBreadcrumbSchema } from './data/seoConfig';
 import { getLocalizedArticle, getLocalizedCommodity, getLocalizedProductCategory } from './utils/localizedData';
+
+const LEGACY_DEFAULT_META_TITLES = new Set([
+  'Dried Seafood Global - Eksportir Resmi Produk Ikan & Hasil Laut Khas Indonesia',
+  'Dried Seafood Global | Supplier Ekspor Ikan Asin & Hasil Laut Kering Indonesia',
+  'Dried Seafood Global - Certified Indonesian Dried Fish & Seafood Supplier',
+  'Dried Seafood Global | Eksportir Ikan Asin Higienis Indonesia'
+]);
+
+const LEGACY_DEFAULT_META_DESCRIPTIONS = new Set([
+  'Eksportir resmi terpercaya produk ikan asin, teri nasi super, cumi kering, gelembung ikan (fish maw), dan hasil laut Nusantara berstandar HACCP dan KKP ke 28+ negara.',
+  'Eksportir resmi hasil laut kering Indonesia bersertifikasi HACCP & Health Certificate KKP.'
+]);
 
 function upsertMetaTag(attribute: 'name' | 'property', key: string, content?: string) {
   if (typeof document === 'undefined' || !content) return;
@@ -47,6 +60,23 @@ function upsertMetaTag(attribute: 'name' | 'property', key: string, content?: st
     document.head.appendChild(el);
   }
   el.setAttribute('content', content);
+}
+
+function upsertDynamicJsonLd(payload: unknown | null) {
+  if (typeof document === 'undefined') return;
+  const existing = document.getElementById('dynamic-page-jsonld');
+  if (!payload) {
+    if (existing) existing.remove();
+    return;
+  }
+  let script = existing as HTMLScriptElement | null;
+  if (!script) {
+    script = document.createElement('script');
+    script.id = 'dynamic-page-jsonld';
+    script.type = 'application/ld+json';
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(payload);
 }
 
 export default function App() {
@@ -327,18 +357,31 @@ export default function App() {
   useEffect(() => {
     if (isAdminRoute) return;
 
+    const rawDbTitle = seoSettings?.metaTitle?.trim() || '';
+    const rawDbDesc = seoSettings?.metaDescription?.trim() || '';
+    const hasCustomDbTitle = Boolean(rawDbTitle && !LEGACY_DEFAULT_META_TITLES.has(rawDbTitle));
+    const hasCustomDbDesc = Boolean(rawDbDesc && !LEGACY_DEFAULT_META_DESCRIPTIONS.has(rawDbDesc));
+
     const baseTitle =
-      currentLang === 'en' && seoSettings?.metaTitle
-        ? seoSettings.metaTitle
+      currentLang === 'en' && hasCustomDbTitle
+        ? rawDbTitle
         : ui.seo.homeTitle;
     const baseDescription =
-      currentLang === 'en' && seoSettings?.metaDescription
-        ? seoSettings.metaDescription
+      currentLang === 'en' && hasCustomDbDesc
+        ? rawDbDesc
         : ui.seo.homeDesc;
+
+    const rawDbOgImage = seoSettings?.ogImageUrl?.trim() || '';
+    const resolvedDefaultImage =
+      rawDbOgImage && !rawDbOgImage.includes('unsplash.com') && !rawDbOgImage.includes('hero-facility.jpg')
+        ? rawDbOgImage
+        : SITE_CONFIG.defaultOgImage;
 
     let activeTitle = baseTitle;
     let activeDescription = baseDescription;
-    let activeImage = seoSettings?.ogImageUrl;
+    let activeImage = resolvedDefaultImage;
+    let activeOgType: 'website' | 'article' | 'product' = 'website';
+    let dynamicJsonLd: unknown | null = null;
 
     if (is404) {
       activeTitle = ui.seo.notFoundTitle;
@@ -354,6 +397,24 @@ export default function App() {
           ? selectedCategoryObj.seoDescription
           : locCat.description || ui.seo.productsDesc;
       activeImage = selectedCategoryObj.imageUrl || activeImage;
+
+      dynamicJsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          getBreadcrumbSchema([
+            { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+            { name: ui.common.products, url: buildCanonicalUrl(currentLang, '/products') },
+            { name: locCat.name, url: buildCanonicalUrl(currentLang, `/products/category/${selectedCategoryObj.slug}`) }
+          ]),
+          {
+            '@type': 'CollectionPage',
+            name: activeTitle,
+            description: activeDescription,
+            url: buildCanonicalUrl(currentLang, `/products/category/${selectedCategoryObj.slug}`),
+            isPartOf: { '@id': `${SITE_CONFIG.domain}/#website` }
+          }
+        ]
+      };
     } else if (isProductDetail && selectedProduct) {
       const locProd = getLocalizedCommodity(selectedProduct, currentLang);
       activeTitle =
@@ -365,21 +426,105 @@ export default function App() {
           ? selectedProduct.metaDescription
           : locProd.description || baseDescription;
       activeImage = selectedProduct.ogImageUrl || selectedProduct.imageUrl || activeImage;
+      activeOgType = 'product';
+
+      const productCanonical = buildCanonicalUrl(currentLang, `/products/${selectedProduct.slug || selectedProduct.id}`);
+      const absProdImage = activeImage.startsWith('http')
+        ? activeImage
+        : `${SITE_CONFIG.domain}${activeImage.startsWith('/') ? activeImage : `/${activeImage}`}`;
+
+      dynamicJsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          getBreadcrumbSchema([
+            { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+            { name: ui.common.products, url: buildCanonicalUrl(currentLang, '/products') },
+            { name: locProd.name, url: productCanonical }
+          ]),
+          {
+            '@type': 'Product',
+            name: locProd.name,
+            description: activeDescription,
+            image: absProdImage,
+            sku: selectedProduct.id,
+            mpn: selectedProduct.hsCode || undefined,
+            category: selectedProduct.category,
+            brand: {
+              '@type': 'Brand',
+              name: 'Dried Seafood Global'
+            },
+            offers: {
+              '@type': 'Offer',
+              url: productCanonical,
+              priceCurrency: 'USD',
+              price: Number(selectedProduct.priceUSDPerKg || selectedProduct.price || 15).toFixed(2),
+              availability: 'https://schema.org/InStock',
+              itemCondition: 'https://schema.org/NewCondition'
+            }
+          }
+        ]
+      };
     } else if (isProducts) {
       activeTitle = ui.seo.productsTitle;
       activeDescription = ui.seo.productsDesc;
+      dynamicJsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          getBreadcrumbSchema([
+            { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+            { name: ui.common.products, url: buildCanonicalUrl(currentLang, '/products') }
+          ]),
+          {
+            '@type': 'CollectionPage',
+            name: activeTitle,
+            description: activeDescription,
+            url: buildCanonicalUrl(currentLang, '/products'),
+            isPartOf: { '@id': `${SITE_CONFIG.domain}/#website` }
+          }
+        ]
+      };
     } else if (isExport) {
       activeTitle = ui.seo.exportTitle;
+      activeDescription = `${ui.seo.exportTitle} - Dried Seafood Global (PT Samdura Bara Persada).`;
+      dynamicJsonLd = getBreadcrumbSchema([
+        { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+        { name: ui.seo.exportTitle.split(' | ')[0], url: buildCanonicalUrl(currentLang, '/export-process') }
+      ]);
     } else if (isQuality) {
       activeTitle = ui.seo.qualityTitle;
+      activeDescription = `${ui.seo.qualityTitle} - HACCP Grade A & BKIPM Quarantine certified.`;
+      dynamicJsonLd = getBreadcrumbSchema([
+        { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+        { name: ui.seo.qualityTitle.split(' | ')[0], url: buildCanonicalUrl(currentLang, '/quality') }
+      ]);
     } else if (isFacility) {
       activeTitle = ui.seo.facilityTitle;
+      activeDescription = `${ui.seo.facilityTitle} - Solar Dome & cold-storage processing hubs in Indonesia.`;
+      dynamicJsonLd = getBreadcrumbSchema([
+        { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+        { name: ui.seo.facilityTitle.split(' | ')[0], url: buildCanonicalUrl(currentLang, '/facility') }
+      ]);
     } else if (isAbout) {
       activeTitle = ui.seo.aboutTitle;
+      activeDescription = ui.aboutPage.subtitle || baseDescription;
+      dynamicJsonLd = getBreadcrumbSchema([
+        { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+        { name: ui.common.about, url: buildCanonicalUrl(currentLang, '/about') }
+      ]);
     } else if (isMarkets) {
       activeTitle = ui.seo.marketsTitle;
+      activeDescription = `${ui.seo.marketsTitle} - Wholesale dried seafood exports worldwide.`;
+      dynamicJsonLd = getBreadcrumbSchema([
+        { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+        { name: ui.seo.marketsTitle.split(' | ')[0], url: buildCanonicalUrl(currentLang, '/markets') }
+      ]);
     } else if (isInsights) {
       activeTitle = ui.seo.insightsTitle;
+      activeDescription = ui.insightsPage.subtitle || baseDescription;
+      dynamicJsonLd = getBreadcrumbSchema([
+        { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+        { name: ui.common.articles, url: buildCanonicalUrl(currentLang, '/insights') }
+      ]);
     } else if (isArticleDetail && selectedArticle) {
       const locArt = getLocalizedArticle(selectedArticle, currentLang);
       activeTitle =
@@ -391,24 +536,70 @@ export default function App() {
           ? selectedArticle.metaDescription
           : locArt.excerpt || baseDescription;
       activeImage = selectedArticle.ogImageUrl || selectedArticle.coverImage || activeImage;
+      activeOgType = 'article';
+
+      const articleCanonical = buildCanonicalUrl(currentLang, `/insights/${selectedArticle.slug || selectedArticle.id}`);
+      const absArtImage = activeImage.startsWith('http')
+        ? activeImage
+        : `${SITE_CONFIG.domain}${activeImage.startsWith('/') ? activeImage : `/${activeImage}`}`;
+
+      dynamicJsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          getBreadcrumbSchema([
+            { name: ui.common.home, url: buildCanonicalUrl(currentLang, '/') },
+            { name: ui.common.articles, url: buildCanonicalUrl(currentLang, '/insights') },
+            { name: locArt.title, url: articleCanonical }
+          ]),
+          {
+            '@type': 'BlogPosting',
+            headline: locArt.title,
+            description: activeDescription,
+            image: absArtImage,
+            datePublished: selectedArticle.publishedAt || undefined,
+            dateModified: selectedArticle.updatedAt || selectedArticle.publishedAt || undefined,
+            author: {
+              '@type': 'Person',
+              name: selectedArticle.author?.name || 'Dried Seafood Global Editorial'
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'Dried Seafood Global',
+              logo: {
+                '@type': 'ImageObject',
+                url: `${SITE_CONFIG.domain}/logo-dsg.png`
+              }
+            },
+            mainEntityOfPage: articleCanonical
+          }
+        ]
+      };
     } else if (isRequestQuote) {
       activeTitle = ui.seo.quoteTitle;
+      activeDescription = ui.quotePage.subtitle || baseDescription;
     } else if (isBuyerInquiry) {
       activeTitle = ui.seo.sampleTitle;
+      activeDescription = `${ui.seo.sampleTitle} - Dried Seafood Global.`;
     } else if (isPartners) {
       activeTitle = ui.seo.partnersTitle;
+      activeDescription = ui.partnersPage.desc || baseDescription;
     }
+
+    const absOgImage = activeImage.startsWith('http')
+      ? activeImage
+      : `${SITE_CONFIG.domain}${activeImage.startsWith('/') ? activeImage : `/${activeImage}`}`;
 
     document.title = activeTitle;
     upsertMetaTag('name', 'description', activeDescription);
+    upsertMetaTag('property', 'og:type', activeOgType);
+    upsertMetaTag('property', 'og:site_name', 'Dried Seafood Global');
     upsertMetaTag('property', 'og:title', activeTitle);
     upsertMetaTag('property', 'og:description', activeDescription);
+    upsertMetaTag('property', 'og:image', absOgImage);
     upsertMetaTag('name', 'twitter:title', activeTitle);
     upsertMetaTag('name', 'twitter:description', activeDescription);
-    if (activeImage) {
-      upsertMetaTag('property', 'og:image', activeImage);
-      upsertMetaTag('name', 'twitter:image', activeImage);
-    }
+    upsertMetaTag('name', 'twitter:image', absOgImage);
+    upsertDynamicJsonLd(dynamicJsonLd);
 
     if (is404) {
       upsertMetaTag('name', 'robots', 'noindex, nofollow');
@@ -416,7 +607,7 @@ export default function App() {
       const robotsRule = `${seoSettings.robotsIndex !== false ? 'index' : 'noindex'},${seoSettings.robotsFollow !== false ? 'follow' : 'nofollow'}`;
       upsertMetaTag('name', 'robots', robotsRule);
     } else {
-      upsertMetaTag('name', 'robots', 'index, follow');
+      upsertMetaTag('name', 'robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
     }
 
     if (seoSettings) {

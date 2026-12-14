@@ -59,7 +59,7 @@ export const vi: TranslationSchema = {
     badge: 'TRUYỀN THỐNG NGHỀ CÁ & VỆ SINH HIỆN ĐẠI',
     title: 'Nguồn Lợi Thủy Sản Trù Phú Kết Hợp Tiêu Chuẩn An Toàn Quốc Tế',
     subtitle: 'Dried Seafood Global kết nối ngư trường hải đảo giàu có của Indonesia với các quy chuẩn kiểm dịch khắt khe của thế giới.',
-    description: 'PT Dried Seafood Global Indonesia kết hợp hơn 30 năm kinh nghiệm làng nghề truyền thống với công nghệ sấy vòm năng lượng mặt trời khép kín, đóng gói hút chân không chuyên dụng và chứng nhận kiểm dịch xuất khẩu BKIPM/HACCP.',
+    description: 'Dried Seafood Global kết hợp hơn 30 năm kinh nghiệm làng nghề truyền thống với công nghệ sấy vòm năng lượng mặt trời khép kín, đóng gói hút chân không chuyên dụng và chứng nhận kiểm dịch xuất khẩu BKIPM/HACCP.',
     tabs: {
       services: 'Dịch vụ & Năng lực',
       profile: 'Hồ sơ doanh nghiệp',

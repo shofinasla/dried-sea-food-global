@@ -62,14 +62,14 @@ export default function LocationMap() {
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="strict-origin-when-cross-origin"
-                title="Dried Seafood Global (Shrimora Java) Google Maps"
+                title="Dried Seafood Global Google Maps"
               />
 
               {/* Custom Map Overlay Badge */}
               <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md border border-slate-200 p-3 sm:p-3.5 rounded-2xl shadow-lg max-w-[280px] sm:max-w-xs pointer-events-none">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#009bb3] mb-1">
                   <MapPin className="w-4 h-4 text-[#009bb3] shrink-0" />
-                  <span className="truncate">Dried Seafood Global (Shrimora Java)</span>
+                  <span className="truncate">Dried Seafood Global</span>
                 </div>
                 <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
                   {selectedOffice.address}, {selectedOffice.postalCode}

@@ -89,7 +89,7 @@ export default function CompanyPage({ onBackToHome }: CompanyPageProps) {
           <div className="border border-slate-200 bg-white p-5 shadow-2xs rounded-xl">
             <Mail className="h-5 w-5 text-[#009bb3]" />
             <h3 className="mt-4 text-sm font-bold text-slate-950">{content.emailTitle}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600 font-mono">kontak@driedseafoodglobal.com</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600 font-mono">info@driedseafoodglobal.com</p>
           </div>
         </section>
 

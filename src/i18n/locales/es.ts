@@ -59,7 +59,7 @@ export const es: TranslationSchema = {
     badge: 'TRADICIÓN Y SEGURIDAD ALIMENTARIA',
     title: 'Décadas de Riqueza Marina con Higiene y Tecnología Moderna',
     subtitle: 'Dried Seafood Global conecta la abundante pesca del archipiélago indonesio con los más rigurosos estándares internacionales.',
-    description: 'PT Dried Seafood Global Indonesia combina más de 30 años de maestría artesanal con secado tecnológico cerrado Solar Dome, envasado al vacío de grado alimentario y certificaciones oficiales de cuarentena BKIPM y HACCP.',
+    description: 'Dried Seafood Global combina más de 30 años de maestría artesanal con secado tecnológico cerrado Solar Dome, envasado al vacío de grado alimentario y certificaciones oficiales de cuarentena BKIPM y HACCP.',
     tabs: {
       services: 'Servicios & Capacidades',
       profile: 'Perfil Corporativo',

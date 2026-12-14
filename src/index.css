@@ -67,35 +67,6 @@ html[dir="rtl"] .font-serif-display {
   background: #009bb3;
 }
 
-/* Shrimora Brand Gradient & Accent Utilities */
-.bg-shrimora-gradient {
-  background: linear-gradient(135deg, #009bb3 0%, #519992 100%);
-}
-
-.bg-shrimora-teal {
-  background-color: #009bb3;
-}
-
-.bg-shrimora-sage {
-  background-color: #519992;
-}
-
-.text-shrimora-teal {
-  color: #009bb3;
-}
-
-.text-shrimora-sage {
-  color: #519992;
-}
-
-.border-shrimora-teal {
-  border-color: #009bb3;
-}
-
-.border-shrimora-sage {
-  border-color: #519992;
-}
-
 /* Running Logo / Marquee Animation */
 @keyframes marquee {
   0% { transform: translateX(0%); }

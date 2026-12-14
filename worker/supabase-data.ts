@@ -1857,13 +1857,13 @@ export async function deleteInquiry(supabase: SupabaseClient, id: string): Promi
 // SEO SETTINGS REPOSITORY
 // -------------------------------------------------------------------
 const EMPTY_SEO_DEFAULTS: SEOSettings = {
-  metaTitle: 'Dried Seafood Global | Supplier Ekspor Ikan Asin & Hasil Laut Kering Indonesia',
+  metaTitle: 'Dried Seafood Global | Premium Indonesian Dried Seafood Exporter',
   siteTitle: 'Dried Seafood Global | PT Samdura Bara Persada',
-  metaDescription: 'Eksportir resmi hasil laut kering Indonesia bersertifikasi HACCP & Health Certificate KKP.',
-  keywords: ['dried seafood exporter', 'ikan asin ekspor indonesia'],
-  focusKeywords: ['dried seafood exporter', 'ikan asin ekspor indonesia'],
+  metaDescription: 'Direct Indonesian exporter of Grade AAA dried anchovies, salted fish, sun-dried squid, and fish maw. HACCP & BKIPM certified. Request a wholesale B2B quote.',
+  keywords: ['dried seafood global', 'indonesian dried seafood exporter', 'ikan asin ekspor indonesia'],
+  focusKeywords: ['dried seafood global', 'indonesian dried seafood exporter', 'ikan asin ekspor indonesia'],
   canonicalUrl: 'https://www.driedseafoodglobal.com/',
-  ogImageUrl: 'https://www.driedseafoodglobal.com/images/hero-facility.jpg',
+  ogImageUrl: 'https://www.driedseafoodglobal.com/images/hero/tempat-penjemuran-ikan.png',
   author: 'PT Samdura Bara Persada',
   structuredDataType: 'Corporation',
   robotsIndex: true,

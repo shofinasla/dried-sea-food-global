@@ -33,12 +33,12 @@ export async function generateOfficialCatalogPdf(): Promise<Blob> {
     doc.text('DRIED', 150, 10);
     doc.text('PACKED', 180, 10);
 
-    // Shrimora / DSG brand pill
+    // Dried Seafood Global brand pill
     doc.setFillColor(primaryTeal[0], primaryTeal[1], primaryTeal[2]);
-    doc.roundedRect(240, 4, 45, 8, 4, 4, 'F');
+    doc.roundedRect(232, 4, 53, 8, 4, 4, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(8);
-    doc.text('SHRIMORA • DSG', 262.5, 9.5, { align: 'center' });
+    doc.setFontSize(7.5);
+    doc.text('DRIED SEAFOOD GLOBAL', 258.5, 9.5, { align: 'center' });
 
     // Page number bottom footer
     doc.setFontSize(8);
@@ -67,7 +67,7 @@ export async function generateOfficialCatalogPdf(): Promise<Blob> {
   // Brand Subtitle
   doc.setFontSize(16);
   doc.setTextColor(primaryTeal[0], primaryTeal[1], primaryTeal[2]);
-  doc.text('SHRIMORA • DRIED SEAFOOD GLOBAL', 148.5, 75, { align: 'center' });
+  doc.text('DRIED SEAFOOD GLOBAL', 148.5, 75, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
@@ -670,9 +670,9 @@ export async function generateOfficialCatalogPdf(): Promise<Blob> {
 
   // Contact Info Cards
   const contactBoxes = [
-    { title: 'Official Email Inquiries', value: 'shrimorajava@gmail.com\ncontact@driedseafoodglobal.com', x: 20, y: 100 },
-    { title: 'Direct Website & Catalog', value: 'www.shrimorajava.com\nwww.driedseafoodglobal.com', x: 108, y: 100 },
-    { title: 'Social & Instant WhatsApp', value: 'Instagram: @shrimora\nHotline: +62 821-3456-7890', x: 196, y: 100 }
+    { title: 'Official Email Inquiries', value: 'info@driedseafoodglobal.com\nsales@driedseafoodglobal.com', x: 20, y: 100 },
+    { title: 'Direct Website & Catalog', value: 'www.driedseafoodglobal.com\nwww.driedseafoodglobal.com/products', x: 108, y: 100 },
+    { title: 'Social & Instant WhatsApp', value: 'Instagram: @driedseafoodglobal\nHotline: +62 889-8558-2838', x: 196, y: 100 }
   ];
 
   contactBoxes.forEach(cb => {
@@ -713,7 +713,7 @@ export async function generateOfficialCatalogPdf(): Promise<Blob> {
 
   doc.setFontSize(16);
   doc.setTextColor(primaryTeal[0], primaryTeal[1], primaryTeal[2]);
-  doc.text('SHRIMORA • DRIED SEAFOOD GLOBAL', 148.5, 98, { align: 'center' });
+  doc.text('DRIED SEAFOOD GLOBAL', 148.5, 98, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);

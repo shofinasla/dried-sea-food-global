@@ -104,7 +104,7 @@ export function buildSitemapXml(
           route.changefreq,
           route.priority,
           route.path === '/' ? '/images/hero/tempat-penjemuran-ikan.png' : undefined,
-          route.path === '/' ? 'Dried Seafood Global - Indonesian Certified Export Supplier' : undefined
+          route.path === '/' ? 'Dried Seafood Global | Premium Indonesian Dried Seafood Exporter' : undefined
         )
       );
     }

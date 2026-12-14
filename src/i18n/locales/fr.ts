@@ -59,7 +59,7 @@ export const fr: TranslationSchema = {
     badge: 'TRADITION MARITIME ET RIGUEUR MODERNE',
     title: 'Des Décennies de Richesse Marine Alliées aux Normes d\'Hygiène Internationales',
     subtitle: 'Dried Seafood Global relie les pêcheries insulaires indonésiennes aux exigences rigoureuses de sécurité alimentaire mondiales.',
-    description: 'PT Dried Seafood Global Indonesia allie plus de 30 ans de savoir-faire artisanal traditionnel au séchage technologique en dôme solaire, à l\'emballage sous vide de qualité alimentaire et aux certifications de quarantaine BKIPM et HACCP.',
+    description: 'Dried Seafood Global allie plus de 30 ans de savoir-faire artisanal traditionnel au séchage technologique en dôme solaire, à l\'emballage sous vide de qualité alimentaire et aux certifications de quarantaine BKIPM et HACCP.',
     tabs: {
       services: 'Services & Capacités',
       profile: 'Profil de l\'Entreprise',

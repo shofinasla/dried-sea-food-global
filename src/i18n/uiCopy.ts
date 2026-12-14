@@ -1167,8 +1167,8 @@ const EN_COPY: UiCopy = {
     waEmailBtn: 'Email Trade Desk'
   },
   seo: {
-    homeTitle: 'Dried Seafood Global - Certified Indonesian Dried Fish & Seafood Supplier',
-    homeDesc: 'Direct supplier of Grade AAA Indonesian dried anchovy (teri nasi), salted fish (jambal roti), sun-dried squid, and fish maw. HACCP Grade A and BKIPM Quarantine certified.',
+    homeTitle: 'Dried Seafood Global | Premium Indonesian Dried Seafood Exporter',
+    homeDesc: 'Direct Indonesian exporter of Grade AAA dried anchovies, salted fish, sun-dried squid, and fish maw. HACCP & BKIPM certified. Request a wholesale B2B quote.',
     productsTitle: 'Export Dried Seafood Products Catalog | Dried Seafood Global',
     productsDesc: 'Explore Grade AAA Indonesian dried anchovies, salted fish fillets, sun-dried squid, dried prawns, fish maw, and sea cucumber ready for global B2B export.',
     exportTitle: '9-Step B2B Dried Seafood Export Process & Compliance | Dried Seafood Global',

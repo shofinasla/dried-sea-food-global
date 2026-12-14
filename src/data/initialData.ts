@@ -490,7 +490,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
 export const OFFICE_LOCATIONS: OfficeLocation[] = [
   {
     id: 'dmk-hq',
-    city: 'Demak (Headquarters & Sentra Pengeringan - Shrimora Java)',
+    city: 'Demak (Headquarters & Sentra Pengeringan - Dried Seafood Global)',
     country: 'Indonesia',
     address: 'Lapangan, Morodemak, Kec. Bonang, Kabupaten Demak, Jawa Tengah',
     postalCode: '59552',
@@ -711,11 +711,11 @@ export const INITIAL_INQUIRIES: ContactInquiry[] = [
 ];
 
 export const DEFAULT_SEO_SETTINGS: SEOSettings = {
-  metaTitle: 'Dried Seafood Global - Eksportir Resmi Produk Ikan & Hasil Laut Khas Indonesia',
-  metaDescription: 'Eksportir resmi terpercaya produk ikan asin, teri nasi super, cumi kering, gelembung ikan (fish maw), dan hasil laut Nusantara berstandar HACCP dan KKP ke 28+ negara.',
-  focusKeywords: ['dried seafood global', 'ikan asin indonesia', 'teri medan indonesia', 'cumi kering indonesia', 'supplier fish maw', 'indonesian dried fish supplier', 'ikan asin jambal roti'],
+  metaTitle: 'Dried Seafood Global | Premium Indonesian Dried Seafood Exporter',
+  metaDescription: 'Direct Indonesian exporter of Grade AAA dried anchovies, salted fish, sun-dried squid, and fish maw. HACCP & BKIPM certified. Request a wholesale B2B quote.',
+  focusKeywords: ['dried seafood global', 'indonesian dried seafood exporter', 'teri medan indonesia', 'cumi kering indonesia', 'supplier fish maw', 'indonesian dried fish supplier', 'ikan asin jambal roti'],
   canonicalUrl: 'https://www.driedseafoodglobal.com/',
-  ogImageUrl: 'https://images.unsplash.com/photo-1534939561126-855b8675edd7?auto=format&fit=crop&w=1200&q=80',
+  ogImageUrl: 'https://www.driedseafoodglobal.com/images/hero/tempat-penjemuran-ikan.png',
   structuredDataType: 'Corporation',
   robotsIndex: true,
   robotsFollow: true,
@@ -1068,7 +1068,7 @@ export const BUYER_TESTIMONIALS: BuyerTestimonial[] = [
     commodityPurchased: 'Retail-Pack Vacuum Dried Anchovy & Salted Mackerel Fillet',
     volumeAnnually: '35 Metrik Ton / Tahun',
     rating: 5,
-    comment: 'Produk ikan asin kemasan ritel ber-vacuum seal dari PT Dried Seafood Global Indonesia telah terdaftar resmi di US FDA. Diaspora Indonesia dan penikmat kuliner Asia di California sangat menyukai cita rasa autentiknya yang bebas formalin dan higienis. Layanan RFQ dan komunikasi hotline 24/7 mereka sangat memuaskan.',
+    comment: 'Produk ikan asin kemasan ritel ber-vacuum seal dari Dried Seafood Global telah terdaftar resmi di US FDA. Diaspora Indonesia dan penikmat kuliner Asia di California sangat menyukai cita rasa autentiknya yang bebas formalin dan higienis. Layanan RFQ dan komunikasi hotline 24/7 mereka sangat memuaskan.',
     verifiedTransaction: true
   }
 ];

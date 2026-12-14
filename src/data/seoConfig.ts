@@ -4,12 +4,14 @@
  * Primary Host: https://www.driedseafoodglobal.com
  */
 
+import { buildLocalizedPath, parseLocalePath } from '../i18n/config';
+
 export const SITE_CONFIG = {
   name: 'Dried Seafood Global',
   legalName: 'PT Samdura Bara Persada',
   domain: 'https://www.driedseafoodglobal.com',
-  defaultTitle: 'Dried Seafood Supplier & Exporter from Indonesia | Dried Seafood Global',
-  defaultDescription: 'Direct Indonesian supplier of Grade AAA dried anchovy (teri nasi), sun-dried squid, dried shrimp, salted catfish, and premium fish maw. HACCP & BKIPM certified.',
+  defaultTitle: 'Dried Seafood Global | Premium Indonesian Dried Seafood Exporter',
+  defaultDescription: 'Direct Indonesian exporter of Grade AAA dried anchovies, salted fish, sun-dried squid, and fish maw. HACCP & BKIPM certified. Request a wholesale B2B quote.',
   defaultOgImage: 'https://www.driedseafoodglobal.com/images/hero/tempat-penjemuran-ikan.png',
   phone: '+62 889-8558-2838',
   email: 'info@driedseafoodglobal.com',
@@ -24,18 +26,15 @@ export const SITE_CONFIG = {
 };
 
 /**
- * Builds absolute canonical URL for any subpath and optional language code
+ * Builds absolute canonical URL for any subpath and optional language code across all 11 locales
  */
 export function buildCanonicalUrl(path: string, langPrefix = ''): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const normalizedPath = cleanPath === '/' ? '' : cleanPath;
-  if (langPrefix === '/id' || langPrefix === 'id') {
-    return `${SITE_CONFIG.domain}/id${normalizedPath || '/'}`;
+  if (!langPrefix) {
+    return `${SITE_CONFIG.domain}${buildLocalizedPath('en', cleanPath)}`;
   }
-  if (langPrefix === '/ar' || langPrefix === 'ar') {
-    return `${SITE_CONFIG.domain}/ar${normalizedPath || '/'}`;
-  }
-  return `${SITE_CONFIG.domain}${normalizedPath || '/'}`;
+  const { lang } = parseLocalePath(langPrefix.startsWith('/') ? langPrefix : `/${langPrefix}`);
+  return `${SITE_CONFIG.domain}${buildLocalizedPath(lang, cleanPath)}`;
 }
 
 /**

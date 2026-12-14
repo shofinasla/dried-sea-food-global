@@ -333,7 +333,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationSchema> = {
       badge: 'PREMIUM QUALITY HERITAGE',
       title: 'Decades of Preserving Marine Wealth with Modern Hygiene',
       subtitle: 'Dried Seafood Global bridges Indonesia\'s rich archipelagic fishery with stringent global food safety protocols.',
-      description: 'PT Dried Seafood Global Indonesia combines 30+ years of traditional maritime artisanal craftsmanship with modern closed Solar Dome drying, vacuum food-grade packaging, and strict BKIPM/HACCP quarantine certifications for global markets.',
+      description: 'Dried Seafood Global combines 30+ years of traditional maritime artisanal craftsmanship with modern closed Solar Dome drying, vacuum food-grade packaging, and strict BKIPM/HACCP quarantine certifications for global markets.',
       tabs: {
         services: 'Services & Capabilities',
         profile: 'Corporate Profile',
@@ -560,7 +560,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationSchema> = {
       badge: 'WARISAN MUTU HASIL LAUT',
       title: 'Puluhan Tahun Mengolah Kekayaan Bahari Nusantara dengan Standar Higienis Modern',
       subtitle: 'Dried Seafood Global memadukan keaslian rasa hasil laut tradisional Indonesia dengan protokol keamanan pangan internasional yang ketat.',
-      description: 'PT Dried Seafood Global Indonesia memadukan pengalaman 30+ tahun pengolahan hasil laut nusantara dengan teknologi penjemuran modern Solar Dome tertutup, kemasan hampa udara berstandar pangan, dan sertifikasi karantina resmi KKP/BKIPM untuk pasar ekspor global.',
+      description: 'Dried Seafood Global memadukan pengalaman 30+ tahun pengolahan hasil laut nusantara dengan teknologi penjemuran modern Solar Dome tertutup, kemasan hampa udara berstandar pangan, dan sertifikasi karantina resmi KKP/BKIPM untuk pasar ekspor global.',
       tabs: {
         services: 'Layanan & Operasional',
         profile: 'Profil Perusahaan',
@@ -787,7 +787,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationSchema> = {
       badge: '数十年海洋干货深耕',
       title: '立足印尼群岛丰富渔业资源，践行国际顶尖食品卫生标准',
       subtitle: 'Dried Seafood Global 致力于将印尼最优质的深海天然水产，以严苛的出口卫生标准输送至全球各大华人商超、食品加工厂与批发贸易商。',
-      description: 'PT Dried Seafood Global Indonesia 将30余年传统南洋海味干货精制工艺与现代封闭式太阳能穹顶干燥技术相结合，辅以食品级抽真空包装和BKIPM国家渔业检疫认证，为全球买家提供纯天然、高卫生规格的优质水产干货。',
+      description: 'Dried Seafood Global 将30余年传统南洋海味干货精制工艺与现代封闭式太阳能穹顶干燥技术相结合，辅以食品级抽真空包装和BKIPM国家渔业检疫认证，为全球买家提供纯天然、高卫生规格的优质水产干货。',
       tabs: {
         services: '业务与供应链',
         profile: '公司概况',
@@ -1014,7 +1014,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationSchema> = {
       badge: '水産乾物の伝統と現代衛生管理',
       title: 'インドネシアの豊かな海洋資源を、世界基準の衛生安全管理でお届けします',
       subtitle: 'Dried Seafood Global は、伝統的な乾物製法と最新の食品安全プロトコル（HACCP）を融合させた輸出専業企業です。',
-      description: 'PT Dried Seafood Global Indonesia は、30年以上にわたる海洋水産加工の職人技と、最新の密閉型ソーラードーム乾燥技術、食品グレード真空包装、BKIPM政府公式水産検疫認証を融合し、世界市場へ安心・安全な水産乾物をお届けしています。',
+      description: 'Dried Seafood Global は、30年以上にわたる海洋水産加工の職人技と、最新の密閉型ソーラードーム乾燥技術、食品グレード真空包装、BKIPM政府公式水産検疫認証を融合し、世界市場へ安心・安全な水産乾物をお届けしています。',
       tabs: {
         services: '事業内容・供給体制',
         profile: '企業概要',
@@ -1241,7 +1241,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationSchema> = {
       badge: 'أصالة الجودة البحرية',
       title: 'عقود من الاستفادة من الثروات البحرية الإندونيسية وفق أعلى معايير السلامة العالمية',
       subtitle: 'تجمع Dried Seafood Global بين عراقة التجفيف الإندونيسي التقليدي وأحدث بروتوكولات سلامة الأغذية المعتمدة دولياً.',
-      description: 'تجمع شركة PT Dried Seafood Global Indonesia بين أكثر من 30 عاماً من الحرفية البحرية الإندونيسية العريقة وتقنية التجفيف الشمسي بالقباب المغلقة المتطورة، والتغليف المفرغ من الهواء الغذائي وشهادات الحجر الصحي المعتمدة من وزارة الثروة السمكية الإندونيسية للتصدير الدولي.',
+      description: 'تجمع شركة Dried Seafood Global بين أكثر من 30 عاماً من الحرفية البحرية الإندونيسية العريقة وتقنية التجفيف الشمسي بالقباب المغلقة المتطورة، والتغليف المفرغ من الهواء الغذائي وشهادات الحجر الصحي المعتمدة من وزارة الثروة السمكية الإندونيسية للتصدير الدولي.',
       tabs: {
         services: 'الخدمات والتشغيل',
         profile: 'الملف التعريفي للشركة',

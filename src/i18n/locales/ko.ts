@@ -59,7 +59,7 @@ export const ko: TranslationSchema = {
     badge: '장인 정신과 현대적 위생 기준의 결합',
     title: '인도네시아 청정 해양 자원과 글로벌 식품 안전 시스템',
     subtitle: 'Dried Seafood Global은 풍부한 군도 수산 자원을 엄격한 국제 검역 기준에 맞춰 전 세계에 공급합니다.',
-    description: 'PT Dried Seafood Global Indonesia는 30년 이상의 전통 어촌 건조 노하우와 최첨단 밀폐형 솔라 돔 건조, 식품 등급 진공 포장, BKIPM/HACCP 검역 인증을 결합한 전문 수출 기업입니다.',
+    description: 'Dried Seafood Global는 30년 이상의 전통 어촌 건조 노하우와 최첨단 밀폐형 솔라 돔 건조, 식품 등급 진공 포장, BKIPM/HACCP 검역 인증을 결합한 전문 수출 기업입니다.',
     tabs: {
       services: '수출 서비스 & 역량',
       profile: '기업 개요',

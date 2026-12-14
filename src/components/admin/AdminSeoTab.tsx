@@ -20,7 +20,7 @@ export default function AdminSeoTab({ seoConfig, onRefresh }: AdminSeoTabProps) 
   const [siteTitle, setSiteTitle] = useState(
     seoConfig?.siteTitle ||
       seoConfig?.metaTitle ||
-      'Dried Seafood Global | Eksportir Ikan Asin Higienis Indonesia'
+      'Dried Seafood Global | Premium Indonesian Dried Seafood Exporter'
   );
   const [metaDescription, setMetaDescription] = useState(
     seoConfig?.metaDescription || ''
