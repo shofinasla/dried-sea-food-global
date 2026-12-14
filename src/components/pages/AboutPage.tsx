@@ -20,8 +20,7 @@ import {
   STRATEGIC_PARTNERS,
   SERVICES_LIST,
   LEADERSHIP_TEAM,
-  CERTIFICATIONS,
-  OFFICIAL_COMPLIANCE_DOCUMENTS
+  CERTIFICATIONS
 } from '../../data/initialData';
 import { ServiceItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -337,62 +336,6 @@ export default function AboutPage({
         {/* TAB 4: ACCREDITATION & COMPLIANCE */}
         {activeTab === 'certifications' && (
           <div className="space-y-8 animate-fadeIn">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-lg">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-11 h-11 rounded-2xl bg-teal-500/10 border border-teal-500/30 text-teal-300 flex items-center justify-center">
-                    <FileCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-white">Nomor Induk Berusaha (NIB)</h3>
-                    <p className="text-[11px] text-slate-400">{a.nibSubtitle}</p>
-                  </div>
-                </div>
-                <p className="text-2xl font-black tracking-[0.12em] text-teal-300 font-mono">{OFFICIAL_COMPLIANCE_DOCUMENTS.nib}</p>
-              </div>
-
-              <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-lg">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center justify-center">
-                    <Award className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-white">Sertifikat P-IRT</h3>
-                    <p className="text-[11px] text-slate-400">{a.pirtSubtitle}</p>
-                  </div>
-                </div>
-                <p className="text-2xl font-black tracking-[0.12em] text-amber-300 font-mono">{OFFICIAL_COMPLIANCE_DOCUMENTS.pirt}</p>
-              </div>
-            </div>
-
-            {/* HS Code Reference Table */}
-            <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-              <div className="p-6 border-b border-slate-200">
-                <h3 className="text-lg font-black text-slate-950">{a.hsTableTitle}</h3>
-                <p className="mt-1 text-xs text-slate-500">{a.hsTableDesc}</p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-xs">
-                  <thead className="bg-slate-950 text-white">
-                    <tr>
-                      <th className="px-5 py-3 font-bold">{a.colCountry}</th>
-                      <th className="px-5 py-3 font-bold">{a.colHs}</th>
-                      <th className="px-5 py-3 font-bold">{a.colDesc}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {OFFICIAL_COMPLIANCE_DOCUMENTS.hsCodes.map((item) => (
-                      <tr key={item.country} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                        <td className="px-5 py-3 font-bold text-slate-800">{item.flag} {item.country}</td>
-                        <td className="px-5 py-3 font-mono font-bold text-[#009bb3]">{item.code}</td>
-                        <td className="px-5 py-3 text-slate-600">{item.description}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
             {/* Certification Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {CERTIFICATIONS.map((cert, index) => (

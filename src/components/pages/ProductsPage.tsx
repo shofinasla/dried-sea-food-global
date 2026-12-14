@@ -264,8 +264,8 @@ export default function ProductsPage({
       </div>
 
       {/* Main Product Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-6 sm:mt-10">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
           <p className="text-xs text-slate-500 font-medium">
             {ui.productsPage.showingCount(filteredProducts.length)}
           </p>
@@ -294,18 +294,18 @@ export default function ProductsPage({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6 lg:gap-8">
             {filteredProducts.map((product) => {
               return (
                 <div
                   key={product.id}
-                  className="group bg-white rounded-xl sm:rounded-2xl border border-slate-200 overflow-hidden hover:border-[#009bb3] hover:shadow-xl hover:shadow-[#009bb3]/5 transition-all duration-300 flex flex-col justify-between hover:-translate-y-0.5 sm:hover:-translate-y-1"
+                  className="group min-w-0 bg-white rounded-xl sm:rounded-2xl border border-slate-200 overflow-hidden hover:border-[#009bb3] hover:shadow-xl hover:shadow-[#009bb3]/5 transition-all duration-300 flex flex-col justify-between hover:-translate-y-0.5 sm:hover:-translate-y-1"
                 >
-                  <div>
+                  <div className="min-w-0">
                     {/* Product Image */}
                     <div
                       onClick={() => onSelectProduct(product)}
-                      className="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer"
+                      className="relative aspect-square sm:aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer"
                     >
                       <img
                         src={product.imageUrl || '/images/products/exp-teri-nasi-1.png'}
@@ -314,21 +314,23 @@ export default function ProductsPage({
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         loading="lazy"
                       />
-                      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-slate-900/80 backdrop-blur-sm text-white px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[8px] sm:text-[10px] font-bold uppercase tracking-wider truncate max-w-[70%]">
-                        {getProductCategoryBadge(product)}
+                      <div className="absolute top-1.5 left-1.5 right-1.5 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1 pointer-events-none">
+                        <span className="bg-slate-900/80 backdrop-blur-sm text-white px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[8px] sm:text-[10px] font-bold uppercase tracking-wider truncate min-w-0">
+                          {getProductCategoryBadge(product)}
+                        </span>
+                        {product.hsCode && (
+                          <span className="bg-white/90 backdrop-blur-sm text-slate-700 px-1.5 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-mono font-semibold tabular-nums shrink-0">
+                            HS {product.hsCode}
+                          </span>
+                        )}
                       </div>
-                      {product.hsCode && (
-                        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 bg-white/90 backdrop-blur-sm text-slate-700 px-1.5 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-mono font-semibold tabular-nums">
-                          HS {product.hsCode}
-                        </div>
-                      )}
                     </div>
 
                     {/* Content */}
                     <div className="p-2.5 sm:p-6">
                       <h3
                         onClick={() => onSelectProduct(product)}
-                        className="text-xs sm:text-base md:text-lg font-bold text-slate-900 group-hover:text-[#009bb3] transition-colors leading-tight sm:leading-snug line-clamp-1 sm:line-clamp-2 cursor-pointer"
+                        className="text-xs sm:text-base md:text-lg font-bold text-slate-900 group-hover:text-[#009bb3] transition-colors leading-tight sm:leading-snug line-clamp-1 cursor-pointer"
                       >
                         {product.name}
                       </h3>
@@ -336,25 +338,25 @@ export default function ProductsPage({
                         {product.indonesianName}
                       </p>
 
-                      <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 sm:mt-3 line-clamp-2 leading-relaxed hidden sm:block">
+                      <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 sm:mt-3 line-clamp-2 leading-snug sm:leading-relaxed break-words">
                         {product.description}
                       </p>
 
                       {/* Key Export Specs Matrix */}
-                      <div className="mt-2 sm:mt-4 pt-2 sm:pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 text-[9px] sm:text-[11px]">
-                        <div className="bg-slate-50 p-1.5 sm:p-2 rounded-lg border border-slate-100 flex justify-between sm:block">
-                          <span className="text-slate-400 block text-[8px] sm:text-[10px] uppercase font-semibold">{ui.productsPage.gradeLabel}</span>
-                          <span className="font-semibold text-slate-800 truncate block">{product.specification?.grade || 'Export Grade'}</span>
+                      <div className="mt-2 sm:mt-4 pt-2 sm:pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[9px] sm:text-[11px]">
+                        <div className="bg-slate-50 px-1.5 py-1 sm:p-2 rounded-lg border border-slate-100 flex items-center justify-between gap-1.5 sm:block min-w-0">
+                          <span className="text-slate-400 block text-[8px] sm:text-[10px] uppercase font-semibold shrink-0">{ui.productsPage.gradeLabel}</span>
+                          <span className="font-semibold text-slate-800 truncate block min-w-0 text-right sm:text-left">{product.specification?.grade || 'Export Grade'}</span>
                         </div>
-                        <div className="bg-slate-50 p-1.5 sm:p-2 rounded-lg border border-slate-100 flex justify-between sm:block">
-                          <span className="text-slate-400 block text-[8px] sm:text-[10px] uppercase font-semibold">{ui.productsPage.moqLabel}</span>
-                          <span className="font-semibold text-slate-800 truncate block tabular-nums">{product.specification?.moq || ui.productsPage.contactUsValue}</span>
+                        <div className="bg-slate-50 px-1.5 py-1 sm:p-2 rounded-lg border border-slate-100 flex items-center justify-between gap-1.5 sm:block min-w-0">
+                          <span className="text-slate-400 block text-[8px] sm:text-[10px] uppercase font-semibold shrink-0">{ui.productsPage.moqLabel}</span>
+                          <span className="font-semibold text-slate-800 truncate block min-w-0 text-right sm:text-left tabular-nums">{product.specification?.moq || ui.productsPage.contactUsValue}</span>
                         </div>
-                        <div className="bg-slate-50 p-1.5 sm:p-2 rounded-lg border border-slate-100 hidden sm:block">
+                        <div className="bg-slate-50 p-1.5 sm:p-2 rounded-lg border border-slate-100 hidden sm:block min-w-0">
                           <span className="text-slate-400 block text-[10px] uppercase font-semibold">{ui.productsPage.moistureLabel}</span>
-                          <span className="font-semibold text-slate-800 tabular-nums">{product.specification?.moisture || 'Standard Low'}</span>
+                          <span className="font-semibold text-slate-800 tabular-nums truncate block">{product.specification?.moisture || 'Standard Low'}</span>
                         </div>
-                        <div className="bg-slate-50 p-1.5 sm:p-2 rounded-lg border border-slate-100 hidden sm:block">
+                        <div className="bg-slate-50 p-1.5 sm:p-2 rounded-lg border border-slate-100 hidden sm:block min-w-0">
                           <span className="text-slate-400 block text-[10px] uppercase font-semibold">{ui.productsPage.originLabel}</span>
                           <span className="font-semibold text-slate-800 truncate block">{product.origin || 'Indonesia'}</span>
                         </div>
@@ -363,7 +365,7 @@ export default function ProductsPage({
                   </div>
 
                   {/* Actions */}
-                  <div className="p-2.5 sm:p-6 pt-2 sm:pt-0 border-t border-slate-100 bg-slate-50/50 mt-2 sm:mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1.5 sm:gap-3">
+                  <div className="p-2 sm:p-6 pt-2 sm:pt-0 border-t border-slate-100 bg-slate-50/50 mt-1 sm:mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => onSelectProduct(product)}
@@ -375,7 +377,7 @@ export default function ProductsPage({
                     <button
                       type="button"
                       onClick={() => onRequestQuote(product.name)}
-                      className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] sm:text-xs font-semibold hover:bg-[#009bb3] transition shadow-2xs text-center cursor-pointer"
+                      className="px-2 sm:px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] sm:text-xs font-semibold hover:bg-[#009bb3] transition shadow-2xs text-center cursor-pointer"
                     >
                       {ui.common.requestQuote}
                     </button>

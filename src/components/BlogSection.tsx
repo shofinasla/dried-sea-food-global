@@ -277,7 +277,7 @@ export default function BlogSection({ posts, onAddComment, onNavigateInsights }:
                       {post.title}
                     </h4>
 
-                    <p className="hidden sm:block text-slate-600 text-xs leading-relaxed line-clamp-2 mb-2">
+                    <p className="hidden sm:line-clamp-2 text-slate-600 text-xs leading-relaxed mb-2">
                       {post.excerpt}
                     </p>
                   </div>

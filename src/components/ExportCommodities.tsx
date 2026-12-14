@@ -166,19 +166,19 @@ export default function ExportCommodities({
 
         {/* Commodity Cards Grid - 2 columns on mobile (4 products), 3 on desktop (6 products) */}
         {displayedCommodities.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6 lg:gap-8">
             {displayedCommodities.map((item, idx) => (
               <div
                 key={`${item.id}-${item.category}`}
-                className={`bg-white border border-slate-200 hover:border-[#009bb3] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 group flex-col justify-between hover:-translate-y-0.5 sm:hover:-translate-y-1 ${
+                className={`min-w-0 bg-white border border-slate-200 hover:border-[#009bb3] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 group flex-col justify-between hover:-translate-y-0.5 sm:hover:-translate-y-1 ${
                   idx >= 4 ? 'hidden md:flex' : 'flex'
                 }`}
               >
-                <div>
+                <div className="min-w-0">
                   {/* Photo with badges and zoom overlay */}
                   <div
                     onClick={() => openCommodityDetail(item)}
-                    className="relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-slate-100 cursor-pointer"
+                    className="relative aspect-square sm:aspect-[16/10] overflow-hidden bg-slate-100 cursor-pointer"
                   >
                     <img
                       src={item.imageUrl}
@@ -190,18 +190,18 @@ export default function ExportCommodities({
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/20" />
                     
                     {/* Category & Origin Tags */}
-                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex flex-wrap gap-1 sm:gap-1.5 max-w-[70%]">
+                    <div className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 flex flex-wrap gap-1 sm:gap-1.5 max-w-[60%]">
                       <span className="px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 text-slate-900 text-[8px] sm:text-[10px] font-extrabold uppercase shadow-2xs truncate">
                         {getProductCategoryLabel(item)}
                       </span>
                       {item.featured && (
-                        <span className="hidden xs:inline-flex sm:inline-flex px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-[8px] sm:text-[10px] font-extrabold uppercase shadow-sm">
+                        <span className="hidden sm:inline-flex px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#009bb3] to-[#519992] text-white text-[8px] sm:text-[10px] font-extrabold uppercase shadow-sm">
                           {ui.commodities.topProduct}
                         </span>
                       )}
                     </div>
 
-                    <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
+                    <div className="absolute top-1.5 right-1.5 sm:top-3 sm:right-3">
                       <span className="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[8px] sm:text-[10px] font-mono">
                         HS: {item.hsCode}
                       </span>
@@ -226,7 +226,7 @@ export default function ExportCommodities({
                   <div className="p-2.5 sm:p-6">
                     <h3
                       onClick={() => openCommodityDetail(item)}
-                      className="text-xs sm:text-base md:text-lg font-bold sm:font-black text-slate-950 group-hover:text-[#009bb3] transition-colors line-clamp-1 sm:line-clamp-2 leading-tight sm:leading-snug cursor-pointer"
+                      className="text-xs sm:text-base md:text-lg font-bold sm:font-black text-slate-950 group-hover:text-[#009bb3] transition-colors line-clamp-1 leading-tight sm:leading-snug cursor-pointer"
                     >
                       {item.name}
                     </h3>
@@ -234,27 +234,27 @@ export default function ExportCommodities({
                       {item.indonesianName}
                     </p>
                     
-                    <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed line-clamp-2 mb-2 sm:mb-4 hidden sm:block">
+                    <p className="text-[11px] sm:text-xs text-slate-600 leading-snug sm:leading-relaxed line-clamp-2 mb-2 sm:mb-4 break-words">
                       {item.description}
                     </p>
 
                     {/* Specs Quick Matrix */}
                     <div className="bg-slate-50 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-slate-100 space-y-1 sm:space-y-2 mb-2 sm:mb-4 text-[9px] sm:text-[11px]">
-                      <div className="flex justify-between items-center text-slate-500 gap-1">
+                      <div className="flex justify-between items-center text-slate-500 gap-1.5 min-w-0">
                         <span className="shrink-0">{ui.commodities.gradeLabel}</span>
-                        <span className="text-[#009bb3] font-black truncate">{item.specification?.grade || 'Export Grade A'}</span>
+                        <span className="text-[#009bb3] font-black truncate min-w-0 text-right">{item.specification?.grade || 'Export Grade A'}</span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-500 gap-1">
+                      <div className="flex justify-between items-center text-slate-500 gap-1.5 min-w-0">
                         <span className="shrink-0">{ui.commodities.moqLabel}</span>
-                        <span className="text-slate-800 font-bold truncate">{item.specification?.moq || (item.moqKg ? `${item.moqKg} Kg` : '500 Kg')}</span>
+                        <span className="text-slate-800 font-bold truncate min-w-0 text-right">{item.specification?.moq || (item.moqKg ? `${item.moqKg} Kg` : '500 Kg')}</span>
                       </div>
-                      <div className="hidden sm:flex justify-between items-center text-slate-500 gap-1">
+                      <div className="hidden sm:flex justify-between items-center text-slate-500 gap-1.5 min-w-0">
                         <span className="shrink-0">{ui.commodities.originLabel}</span>
                         <span className="text-slate-800 font-semibold text-right max-w-[140px] truncate">{item.origin || 'Indonesia'}</span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-500 gap-1">
+                      <div className="flex justify-between items-center text-slate-500 gap-1.5 min-w-0">
                         <span className="shrink-0">{ui.commodities.supplyLabel}</span>
-                        <span className="text-[#519992] font-black truncate">{item.supplyCapacity || '25 MT / Month'}</span>
+                        <span className="text-[#519992] font-black truncate min-w-0 text-right">{item.supplyCapacity || '25 MT / Month'}</span>
                       </div>
                     </div>
 
